@@ -41,8 +41,9 @@ Step 0 has three parts, done in this order.
   - a shebang line is not reported.
 - The `local/no-comments` rule is written test-first; its test names are agreed with the owner before the code.
 - Style: `bun fmt` defaults (they match the chosen style) with `printWidth = 80` and `sortImports = true`.
-- The checks are automated in `lint/no-comments.test.ts` (the comment rule) and `lint/gates.test.ts`
-  (type error, lint violation, formatting violation, the two forbidden imports, and an allowed import of `core/`).
+- The checks are automated in `lint/no-comments.test.ts` (the comment rule) and `lint/bunfig.test.ts`
+  (the two forbidden imports and an allowed import of `core/`). The clean-tree, type-error, lint-violation,
+  and formatting-violation checks exercise Bun itself, so they were shown once by hand and are not kept as tests.
 - Done when: the checks above behave as listed and the exact commands are recorded in `AGENTS.md`. Done.
 
 #### [ ] Step 0b. Scaffold

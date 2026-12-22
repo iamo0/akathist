@@ -4,13 +4,16 @@
 - Date: 2026-12-19
 
 ## Context
+
 Normalization (comparable form of text) serves two purposes: hashing fragments so timings survive cosmetic edits,
 and preparing text for a neural aligner. The PoC needs neither.
 
 ## Decision
+
 Out of the PoC. Revisit when implementing ADR 0014 or ADR 0015.
 
 ## Rules to follow when implemented
+
 - Strip only stress marks (combining acute and grave); never decompose `й` or `ё`.
 - The fragment hash must ignore stress marks, letter case, and whitespace differences,
   so a stress-only edit does not invalidate timings.
@@ -19,4 +22,5 @@ Out of the PoC. Revisit when implementing ADR 0014 or ADR 0015.
 - The displayed text is never changed by normalization.
 
 ## Consequences
+
 The PoC format has no hashes; ADR 0004 leaves room to add them.

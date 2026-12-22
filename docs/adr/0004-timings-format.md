@@ -4,11 +4,13 @@
 - Date: 2026-12-19
 
 ## Context
+
 One text has several audio versions. Some parts are voiced several times although printed once
 (for example, the 13th kontakion is read three times), after which the reading may return to the beginning.
 Some parts (such as headings) are not voiced at all.
 
 ## Decision
+
 - One JSON timings file per audio version. The text is shared and not duplicated.
 - The file describes the audio (`src`, `durationSec`) and the tokenizer version.
 - A `timeline` is an ordered list of entries `{ fragment, start, end, words }`.
@@ -21,10 +23,12 @@ Some parts (such as headings) are not voiced at all.
 - The exact schema is defined in `docs/format.md`, which is the source of truth.
 
 ## Alternatives considered
+
 - Word timings stored once per fragment: wrong for repeated readings that differ.
 - WebVTT as the primary format: standard, but cannot reference fragments and words cleanly.
   It can be generated from this format later if needed.
 
 ## Consequences
+
 The format is the contract between the labeler and the player and is the most durable artifact of the PoC.
 Pending the owner's review of `docs/format.md`.

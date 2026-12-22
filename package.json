@@ -1,0 +1,12 @@
+{
+  "name": "audio-text-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun fmt --check && bun lint --type-aware --max-warnings 0 && bun check",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  }
+}

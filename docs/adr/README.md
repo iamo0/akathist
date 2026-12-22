@@ -1,0 +1,49 @@
+# Architecture Decision Records
+
+One file per decision: `NNNN-short-title.md`.
+
+## Statuses
+
+- **Proposed**: written down, awaiting the owner's confirmation.
+- **Accepted**: agreed. Not rewritten afterwards; replaced by a new ADR if the decision changes.
+- **Deferred**: consciously postponed; kept so it is not forgotten.
+- **Open**: a question that must be decided later, with the criteria for deciding.
+- **Superseded by NNNN**: replaced.
+
+## Template
+
+```
+# NNNN. Title
+
+- Status: ...
+- Date: YYYY-MM-DD
+
+## Context
+## Decision
+## Alternatives considered
+## Consequences
+```
+
+## Index
+
+| ADR  | Title                                                                | Status             |
+| ---- | -------------------------------------------------------------------- | ------------------ |
+| 0001 | Record decisions as ADRs                                             | Accepted           |
+| 0002 | Page text stays plain HTML; anchors live in the timings file         | Accepted           |
+| 0003 | Word-level granularity with a single shared tokenizer                | Accepted           |
+| 0004 | Timings format: one file per audio version, words per timeline entry | Proposed           |
+| 0005 | Highlight with the CSS Custom Highlight API                          | Accepted           |
+| 0006 | Active state is a pure function of currentTime                       | Accepted           |
+| 0007 | Scroll behavior and the "jump to current passage" button             | Accepted           |
+| 0008 | Player scope exclusions                                              | Accepted           |
+| 0009 | Proof of concept scope and hypotheses                                | Accepted           |
+| 0010 | Tooling: bun, TypeScript, Playwright                                 | Accepted           |
+| 0011 | Repository layout                                                    | Accepted           |
+| 0012 | Test strategy                                                        | Accepted           |
+| 0013 | Text normalization and fragment hashes                               | Deferred           |
+| 0014 | Content-based fragment matching and re-linking after edits           | Proposed           |
+| 0015 | Choice of the forced-alignment model                                 | Open               |
+| 0016 | Golden set, boundary conventions, and metrics                        | Proposed           |
+| 0017 | Linting, formatting, and type checking (Biome)                       | Superseded by 0018 |
+| 0018 | Bun's built-in linter, formatter, and type checker                   | Accepted           |
+| 0019 | Additional quality gates                                             | Accepted           |

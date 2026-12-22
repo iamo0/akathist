@@ -21,10 +21,10 @@ afterEach(() => {
   }
 });
 
-type CheckRun = { exitCode: number; output: string };
+type LintRun = { exitCode: number; output: string };
 
-const runCheck = async (files: Record<string, string>): Promise<CheckRun> => {
-  const dir = mkdtempSync(join(tmpdir(), "gates-"));
+const runLint = async (files: Record<string, string>): Promise<LintRun> => {
+  const dir = mkdtempSync(join(tmpdir(), "bunfig-"));
   workDirs.push(dir);
   for (const name of ["bunfig.toml", "tsconfig.json", "package.json"]) {
     cpSync(join(repoRoot, name), join(dir, name));
@@ -40,7 +40,7 @@ const runCheck = async (files: Record<string, string>): Promise<CheckRun> => {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   }
-  const child = Bun.spawn([process.execPath, "run", "check"], {
+  const child = Bun.spawn([process.execPath, "lint", "--format", "unix"], {
     cwd: dir,
     stdout: "pipe",
     stderr: "pipe",
@@ -55,40 +55,9 @@ const runCheck = async (files: Record<string, string>): Promise<CheckRun> => {
 
 const shared = "export const shared = 1;\n";
 
-describe("check", () => {
-  test("passes on a clean tree", async () => {
-    const { exitCode } = await runCheck({
-      "core/clean.ts": "export const answer = 42;\n",
-    });
-    expect(exitCode).toBe(0);
-  });
-
-  test("fails on a type error", async () => {
-    const { exitCode, output } = await runCheck({
-      "core/typed.ts": 'export const count: number = "text";\n',
-    });
-    expect(exitCode).toBe(1);
-    expect(output).toContain("TS2322");
-  });
-
-  test("fails on a lint violation", async () => {
-    const { exitCode, output } = await runCheck({
-      "core/lint.ts": "debugger;\nexport const answer = 42;\n",
-    });
-    expect(exitCode).toBe(1);
-    expect(output).toContain("no-debugger");
-  });
-
-  test("fails on a formatting violation", async () => {
-    const { exitCode, output } = await runCheck({
-      "core/format.ts": "export const answer  =  42\n",
-    });
-    expect(exitCode).toBe(1);
-    expect(output).toContain("needs formatting");
-  });
-
-  test("fails when labeler imports player", async () => {
-    const { exitCode, output } = await runCheck({
+describe("bunfig.toml import restrictions", () => {
+  test("reports labeler importing player", async () => {
+    const { exitCode, output } = await runLint({
       "player/shared.ts": shared,
       "labeler/uses-player.ts":
         'import { shared } from "../player/shared";\nexport const used = shared;\n',
@@ -97,8 +66,8 @@ describe("check", () => {
     expect(output).toContain("labeler must not import player");
   });
 
-  test("fails when player imports labeler", async () => {
-    const { exitCode, output } = await runCheck({
+  test("reports player importing labeler", async () => {
+    const { exitCode, output } = await runLint({
       "labeler/shared.ts": shared,
       "player/uses-labeler.ts":
         'import { shared } from "../labeler/shared";\nexport const used = shared;\n',
@@ -107,14 +76,15 @@ describe("check", () => {
     expect(output).toContain("player must not import labeler");
   });
 
-  test("passes when an app imports core", async () => {
-    const { exitCode } = await runCheck({
+  test("allows labeler and player to import core", async () => {
+    const { exitCode, output } = await runLint({
       "core/shared.ts": shared,
       "labeler/uses-core.ts":
         'import { shared } from "../core/shared";\nexport const used = shared;\n',
       "player/uses-core.ts":
         'import { shared } from "../core/shared";\nexport const used = shared;\n',
     });
+    expect(output).not.toContain("must not import");
     expect(exitCode).toBe(0);
   });
 });
