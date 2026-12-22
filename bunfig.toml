@@ -1,0 +1,28 @@
+[fmt]
+printWidth = 80
+sortImports = true
+
+[lint]
+typeAware = true
+plugins = ["./lint/no-comments.ts"]
+
+[lint.rules]
+"local/no-comments" = "error"
+
+[[lint.overrides]]
+files = ["labeler/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { group = ["**/player", "**/player/**"], message = "labeler must not import player" },
+  ] },
+] }
+
+[[lint.overrides]]
+files = ["player/**"]
+rules = { "no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { group = ["**/labeler", "**/labeler/**"], message = "player must not import labeler" },
+  ] },
+] }

@@ -35,7 +35,8 @@ Current phase: proof of concept (see ADR 0009). The step-by-step plan and its st
   One command: `bun run check`. The Bun version is pinned.
 - `bun test` runs unit and contract tests (`*.test.ts`).
 - Playwright runs browser tests (`*.e2e.ts`), launched under Node.js (to be verified in step 0, ADR 0010).
-- Exact commands: to be filled in after step 0.
+- Commands: `bun run check` (format check, lint, types) and `bun test` (unit and contract tests).
+  The command for browser tests is added in step 0b.
 
 ## Repository layout (ADR 0011)
 

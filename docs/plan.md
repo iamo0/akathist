@@ -24,7 +24,7 @@ the list of test names is agreed with the owner.
 
 Step 0 has three parts, done in this order.
 
-#### [ ] Step 0a. Linting, formatting, type checks ([ADR 0018](adr/0018-bun-builtin-lint-format-check.md))
+#### [x] Step 0a. Linting, formatting, type checks ([ADR 0018](adr/0018-bun-builtin-lint-format-check.md))
 
 - Minimal `package.json`, strict `tsconfig.json`, `bunfig.toml`, a pinned Bun version, and the `bun run check` command
   (`bun fmt --check`, `bun lint --type-aware --max-warnings 0`, `bun check`).
@@ -41,7 +41,9 @@ Step 0 has three parts, done in this order.
   - a shebang line is not reported.
 - The `local/no-comments` rule is written test-first; its test names are agreed with the owner before the code.
 - Style: `bun fmt` defaults (they match the chosen style) with `printWidth = 80` and `sortImports = true`.
-- Done when: the checks above behave as listed and the exact commands are recorded in `AGENTS.md`.
+- The checks are automated in `lint/no-comments.test.ts` (the comment rule) and `lint/gates.test.ts`
+  (type error, lint violation, formatting violation, the two forbidden imports, and an allowed import of `core/`).
+- Done when: the checks above behave as listed and the exact commands are recorded in `AGENTS.md`. Done.
 
 #### [ ] Step 0b. Scaffold
 
