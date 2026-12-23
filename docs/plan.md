@@ -46,12 +46,13 @@ Step 0 has three parts, done in this order.
   and formatting-violation checks exercise Bun itself, so they were shown once by hand and are not kept as tests.
 - Done when: the checks above behave as listed and the exact commands are recorded in `AGENTS.md`. Done.
 
-#### [ ] Step 0b. Scaffold
+#### [x] Step 0b. Scaffold
 
 - `bunfig.toml`, `playwright.config.ts`, layout from [ADR 0011](adr/0011-repository-layout.md).
 - Synthetic test audio generator (10-20 s with known boundaries) in `core/`.
-- One empty test of each kind: unit, contract, browser.
-- Done when: one `bun run test` runs `check` and all three kinds of tests green, Playwright under Node works next to bun
+- Real tests of the generator instead of empty ones: unit (`core/synthetic-audio.test.ts`) and browser
+  (`core/synthetic-audio.e2e.ts`). A contract test arrives with step 1, when there is a format to contract with.
+- Done when: one `bun run test` runs `check`, the unit tests, and the browser tests green, Playwright under Node works next to bun
   ([ADR 0010](adr/0010-tooling.md)), and the exact commands are written into `AGENTS.md`.
 
 #### [ ] Step 0c. Additional quality gates ([ADR 0019](adr/0019-additional-quality-gates.md))

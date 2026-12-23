@@ -34,9 +34,10 @@ Current phase: proof of concept (see ADR 0009). The step-by-step plan and its st
 - Bun's built-in tooling (ADR 0018): `bun fmt` for formatting, `bun lint --type-aware` for linting, `bun check` for types.
   One command: `bun run check`. The Bun version is pinned.
 - `bun test` runs unit and contract tests (`*.test.ts`).
-- Playwright runs browser tests (`*.e2e.ts`), launched under Node.js (to be verified in step 0, ADR 0010).
-- Commands: `bun run check` (format check, lint, types) and `bun test` (unit and contract tests).
-  The command for browser tests is added in step 0b.
+- Playwright runs browser tests (`*.e2e.ts`) under Node.js (ADR 0010); the `playwright` binary is the project's own.
+- Commands: `bun run check` (format check, lint, types), `bun run test:unit` (unit and contract tests, the same as
+  `bun test`), `bun run test:e2e` (browser tests), and `bun run test` (all three in this order).
+- Browser tests need Chromium once per machine: `npx playwright install chromium`.
 
 ## Repository layout (ADR 0011)
 
