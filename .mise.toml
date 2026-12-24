@@ -1,5 +1,5 @@
 [tools]
-betterleaks = "latest"
-lychee = "latest"
-typos = "latest"
-"github:agent-sh/agnix" = "latest"
+betterleaks = "2.0.3"
+lychee = "0.24.2"
+typos = "1.53.0"
+"github:agent-sh/agnix" = "0.66.2"
