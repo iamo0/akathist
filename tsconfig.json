@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": ["playwright.config.ts", "lint", "core", "labeler", "player"]
+  "include": ["playwright.config.ts", "quality", "core", "labeler", "player"]
 }

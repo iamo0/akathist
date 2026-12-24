@@ -1,6 +1,6 @@
 # 0018. Bun's built-in linter, formatter, and type checker
 
-- Status: Accepted
+- Status: Accepted (plugin location amended by 0020)
 - Date: 2026-12-19
 - Supersedes: 0017
 

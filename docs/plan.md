@@ -41,7 +41,7 @@ Step 0 has three parts, done in this order.
   - a shebang line is not reported.
 - The `local/no-comments` rule is written test-first; its test names are agreed with the owner before the code.
 - Style: `bun fmt` defaults (they match the chosen style) with `printWidth = 80` and `sortImports = true`.
-- The checks are automated in `lint/no-comments.test.ts` (the comment rule) and `lint/bunfig.test.ts`
+- The checks are automated in `quality/no-comments.test.ts` (the comment rule) and `quality/bunfig.test.ts`
   (the two forbidden imports and an allowed import of `core/`). The clean-tree, type-error, lint-violation,
   and formatting-violation checks exercise Bun itself, so they were shown once by hand and are not kept as tests.
 - Done when: the checks above behave as listed and the exact commands are recorded in `AGENTS.md`. Done.
@@ -61,7 +61,7 @@ Step 0 has three parts, done in this order.
   unused code and dependencies (Knip), import cycles, dependency audit, coverage threshold, secrets,
   documentation checks (links, spelling), agent-file lint, and the git hook.
 - `bun run check` stays the single entry point; what runs only in CI is decided together with the CI design.
-- Knip is verified: `knip.test.ts` covers unused files, exports, dependencies, and a clean project; `bun run check` runs Knip.
+- Knip is verified: `quality/knip.test.ts` covers unused files, exports, dependencies, and a clean project; `bun run check` runs Knip.
 - Done when: every gate above fails on its broken sample and passes on the clean tree, versions are pinned,
   and the commands are recorded in `AGENTS.md`.
 

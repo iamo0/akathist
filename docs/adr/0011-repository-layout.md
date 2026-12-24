@@ -1,6 +1,6 @@
 # 0011. Repository layout
 
-- Status: Accepted
+- Status: Accepted (file locations amended by 0020)
 - Date: 2026-12-19
 
 ## Context

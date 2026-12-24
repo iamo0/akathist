@@ -4,7 +4,7 @@ sortImports = true
 
 [lint]
 typeAware = true
-plugins = ["./lint/no-comments.ts"]
+plugins = ["./quality/no-comments.ts"]
 
 [lint.rules]
 "local/no-comments" = "error"

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const root = import.meta.dir;
+const root = join(import.meta.dir, "..");
 const knip = join(root, "node_modules", ".bin", "knip");
 const temporaryDirectories: string[] = [];
 

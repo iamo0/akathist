@@ -29,10 +29,10 @@ const runLint = async (files: Record<string, string>): Promise<LintRun> => {
   for (const name of ["bunfig.toml", "tsconfig.json", "package.json"]) {
     cpSync(join(repoRoot, name), join(dir, name));
   }
-  mkdirSync(join(dir, "lint"));
+  mkdirSync(join(dir, "quality"));
   cpSync(
-    join(repoRoot, "lint/no-comments.ts"),
-    join(dir, "lint/no-comments.ts"),
+    join(repoRoot, "quality/no-comments.ts"),
+    join(dir, "quality/no-comments.ts"),
   );
   symlinkSync(join(repoRoot, "node_modules"), join(dir, "node_modules"));
   for (const [name, content] of Object.entries(files)) {

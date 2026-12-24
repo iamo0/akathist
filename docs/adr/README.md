@@ -47,3 +47,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0017 | Linting, formatting, and type checking (Biome)                       | Superseded by 0018 |
 | 0018 | Bun's built-in linter, formatter, and type checker                   | Accepted           |
 | 0019 | Additional quality gates                                             | Accepted           |
+| 0020 | Quality tooling lives in `quality/`                                  | Accepted           |
