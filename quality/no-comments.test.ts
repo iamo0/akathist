@@ -9,7 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { isAllowedComment, type SourceComment } from "./no-comments";
+import noCommentsPlugin, {
+  isAllowedComment,
+  type SourceComment,
+} from "./no-comments";
 
 const line = (value: string): SourceComment => ({ type: "Line", value });
 const block = (value: string): SourceComment => ({ type: "Block", value });
@@ -93,6 +96,48 @@ describe("isAllowedComment", () => {
     expect(
       isAllowedComment({ type: "Shebang", value: "/usr/bin/env bun" }),
     ).toBe(true);
+  });
+});
+
+describe("the no-comments rule", () => {
+  const rule = noCommentsPlugin.rules["no-comments"];
+
+  test("reports disallowed comments through the rule", () => {
+    const loc = { start: { line: 1, column: 1 } };
+    const reports: { loc: unknown; messageId: string }[] = [];
+    const context = {
+      sourceCode: {
+        getAllComments: () => [{ type: "Line" as const, value: " note", loc }],
+      },
+      report: (descriptor: { loc: unknown; messageId: string }) => {
+        reports.push(descriptor);
+      },
+    };
+
+    const listeners = rule.create(context);
+    listeners.Program();
+
+    expect(reports).toEqual([{ loc, messageId: "comment" }]);
+  });
+
+  test("ignores allowed comments through the rule", () => {
+    const loc = { start: { line: 1, column: 1 } };
+    const reports: { loc: unknown; messageId: string }[] = [];
+    const context = {
+      sourceCode: {
+        getAllComments: () => [
+          { type: "Block" as const, value: "* docs", loc },
+        ],
+      },
+      report: (descriptor: { loc: unknown; messageId: string }) => {
+        reports.push(descriptor);
+      },
+    };
+
+    const listeners = rule.create(context);
+    listeners.Program();
+
+    expect(reports).toEqual([]);
   });
 });
 

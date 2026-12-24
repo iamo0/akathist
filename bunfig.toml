@@ -28,3 +28,6 @@ rules = { "no-restricted-imports" = [
     { group = ["**/labeler", "**/labeler/**"], message = "player must not import labeler" },
   ] },
 ] }
+
+[test]
+coverageThreshold = { functions = 0.8, lines = 0.85 }

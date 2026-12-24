@@ -48,3 +48,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0018 | Bun's built-in linter, formatter, and type checker                   | Accepted           |
 | 0019 | Additional quality gates                                             | Accepted           |
 | 0020 | Quality tooling lives in `quality/`                                  | Accepted           |
+| 0021 | Unit coverage and browser test separation                            | Accepted           |
