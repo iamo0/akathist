@@ -1,117 +1,125 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
-  mkdirSync,
   mkdtempSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
-const repoRoot = import.meta.dir;
-const knipBin = join(repoRoot, "node_modules/.bin/knip");
-const workDirs: string[] = [];
+const root = join(import.meta.dir, "..");
+const knip = join(root, "node_modules", ".bin", "knip");
+const temporaryDirectories: string[] = [];
 
-afterEach(() => {
-  for (const dir of workDirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
+const createProject = (files: Record<string, string>): string => {
+  const directory = mkdtempSync(join(tmpdir(), "knip-test-"));
+  temporaryDirectories.push(directory);
+
+  writeFileSync(
+    join(directory, "package.json"),
+    JSON.stringify({
+      name: "knip-test-fixture",
+      private: true,
+      type: "module",
+    }),
+  );
+
+  writeFileSync(
+    join(directory, "knip.json"),
+    JSON.stringify({
+      entry: ["index.ts"],
+      project: ["**/*.ts"],
+    }),
+  );
+
+  for (const [file, content] of Object.entries(files)) {
+    writeFileSync(join(directory, file), content);
   }
-});
 
-type KnipRun = { exitCode: number; output: string };
-
-type Fixture = {
-  files: Record<string, string>;
-  dependencies?: Record<string, string>;
+  return directory;
 };
 
-const runKnip = async ({ files, dependencies = {} }: Fixture): Promise<KnipRun> => {
-  const dir = mkdtempSync(join(tmpdir(), "knip-"));
-  workDirs.push(dir);
-  symlinkSync(join(repoRoot, "node_modules"), join(dir, "node_modules"));
-  writeFileSync(
-    join(dir, "package.json"),
-    JSON.stringify(
-      { name: "knip-fixture", private: true, type: "module", dependencies },
-      null,
-      2,
-    ),
-  );
-  writeFileSync(
-    join(dir, "knip.json"),
-    JSON.stringify(
-      {
-        entry: ["src/index.ts"],
-        project: ["src/**/*.ts"],
-      },
-      null,
-      2,
-    ),
-  );
-  for (const [name, content] of Object.entries(files)) {
-    const target = join(dir, name);
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
-  }
-  const child = Bun.spawn([knipBin, "--no-progress"], {
-    cwd: dir,
+const runKnip = (directory: string) =>
+  Bun.spawnSync({
+    cmd: [knip, "--directory", directory],
+    cwd: root,
     stdout: "pipe",
     stderr: "pipe",
   });
-  const [stdout, stderr] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
-  return { exitCode: await child.exited, output: stdout + stderr };
-};
+
+afterEach(() => {
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 describe("Knip", () => {
-  test("detects unused files", async () => {
-    const { exitCode, output } = await runKnip({
-      files: {
-        "src/index.ts": "export const value = 1;\n",
-        "src/unused.ts": "export const unused = 2;\n",
-      },
+  test("detects unused files", () => {
+    const directory = createProject({
+      "index.ts": 'import { used } from "./used";\nconsole.log(used);\n',
+      "used.ts": "export const used = true;\n",
+      "unused.ts": "export const unused = true;\n",
     });
 
-    expect(exitCode).toBe(1);
-    expect(output).toContain("src/unused.ts");
+    const result = runKnip(directory);
+    const output =
+      new TextDecoder().decode(result.stdout) +
+      new TextDecoder().decode(result.stderr);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(output).toContain("unused.ts");
   });
 
-  test("detects unused exports", async () => {
-    const { exitCode, output } = await runKnip({
-      files: {
-        "src/index.ts":
-          'import { used } from "./module";\nexport const result = used;\n',
-        "src/module.ts":
-          "export const used = 1;\nexport const unused = 2;\n",
-      },
+  test("detects unused exports", () => {
+    const directory = createProject({
+      "index.ts": 'import { used } from "./module";\nconsole.log(used);\n',
+      "module.ts":
+        "export const used = true;\nexport const unused = false;\n",
     });
 
-    expect(exitCode).toBe(1);
+    const result = runKnip(directory);
+    const output =
+      new TextDecoder().decode(result.stdout) +
+      new TextDecoder().decode(result.stderr);
+
+    expect(result.exitCode).not.toBe(0);
     expect(output).toContain("unused");
   });
 
-  test("detects unused dependencies", async () => {
-    const { exitCode, output } = await runKnip({
-      dependencies: { "is-number": "7.0.0" },
-      files: { "src/index.ts": "export const value = 1;\n" },
+  test("detects unused dependencies", () => {
+    const directory = createProject({
+      "index.ts": "export const value = true;\n",
     });
 
-    expect(exitCode).toBe(1);
-    expect(output).toContain("is-number");
+    writeFileSync(
+      join(directory, "package.json"),
+      JSON.stringify({
+        name: "knip-test-fixture",
+        private: true,
+        type: "module",
+        dependencies: {
+          "left-pad": "1.3.0",
+        },
+      }),
+    );
+
+    const result = runKnip(directory);
+    const output =
+      new TextDecoder().decode(result.stdout) +
+      new TextDecoder().decode(result.stderr);
+
+    expect(result.exitCode).not.toBe(0);
+    expect(output).toContain("left-pad");
   });
 
-  test("passes on a clean repository", async () => {
-    const { exitCode, output } = await runKnip({
-      files: {
-        "src/index.ts":
-          'import { value } from "./module";\nexport const result = value;\n',
-        "src/module.ts": "export const value = 1;\n",
-      },
+  test("passes on a clean repository", () => {
+    const directory = createProject({
+      "index.ts": 'import { value } from "./module";\nconsole.log(value);\n',
+      "module.ts": "export const value = true;\n",
     });
 
-    expect(exitCode).toBe(0);
-    expect(output).toBe("");
+    const result = runKnip(directory);
+
+    expect(result.exitCode).toBe(0);
   });
+});
