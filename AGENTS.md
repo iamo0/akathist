@@ -9,6 +9,54 @@ with heavy reverb. One text can have several audio versions.
 
 Current phase: proof of concept (see ADR 0009). The step-by-step plan and its status are in
 `docs/plan.md`; keep it up to date as steps are completed.
+A parent step is ticked when all its substeps are done.
+
+## Session startup
+
+The repository, not conversation history, is the source of truth for project state.
+
+Before proposing the next task or changing anything:
+
+1. Run `git status --short --branch` and
+   `git log -5 --oneline --decorate`. Report the current branch,
+   uncommitted changes, and unexpected repository state.
+
+2. Read `docs/plan.md` from the current checkout.
+   Checkboxes live in the step headings. A parent step is only a
+   grouping: select the first unchecked leaf step.
+
+3. Read the entire selected step, including prerequisites, tests,
+   and "Done when" criteria. Read all ADRs it references.
+
+4. Verify the available project scripts in `package.json`.
+   Run `bun run check` and `bun run test:unit` when available.
+   Report failures and unavailable commands explicitly.
+   A checked box is a claim, not proof. Inspect source files and
+   tests where needed to investigate discrepancies.
+
+5. Run `git status --short` again after verification to identify
+   changes caused by checks or tests. Report them; do not commit
+   or delete them without asking.
+
+6. Report:
+   - Current phase and completed steps.
+   - Current branch and working tree state.
+   - The next incomplete leaf step and its "Done when".
+   - Whether the step requires input or approval from the owner.
+   - Check/test results.
+   - Discrepancies and unverified assumptions.
+
+The owner's current instruction overrides the plan order.
+Do not silently resolve discrepancies between the plan and
+implementation. Report the evidence and let the owner decide.
+
+At the start of a new task, propose the next step and wait for
+confirmation unless the owner has already explicitly instructed
+you to proceed.
+
+Never claim to have read a file, run a command, or verified a
+condition without actually doing it. If repository access or
+execution is unavailable, state the limitation explicitly.
 
 ## Language
 
