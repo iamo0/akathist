@@ -1,17 +1,16 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import {
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const root = join(import.meta.dir, "..");
+const root = import.meta.dir;
 const knip = join(root, "node_modules", ".bin", "knip");
 const temporaryDirectories: string[] = [];
 
-const createProject = (files: Record<string, string>): string => {
+const createProject = (
+  files: Record<string, string>,
+  config: Record<string, unknown> = {},
+): string => {
   const directory = mkdtempSync(join(tmpdir(), "knip-test-"));
   temporaryDirectories.push(directory);
 
@@ -29,6 +28,7 @@ const createProject = (files: Record<string, string>): string => {
     JSON.stringify({
       entry: ["index.ts"],
       project: ["**/*.ts"],
+      ...config,
     }),
   );
 
@@ -41,11 +41,15 @@ const createProject = (files: Record<string, string>): string => {
 
 const runKnip = (directory: string) =>
   Bun.spawnSync({
-    cmd: [knip, "--directory", directory],
-    cwd: root,
+    cmd: [knip],
+    cwd: directory,
     stdout: "pipe",
     stderr: "pipe",
   });
+
+const outputOf = (result: ReturnType<typeof runKnip>) =>
+  new TextDecoder().decode(result.stdout) +
+  new TextDecoder().decode(result.stderr);
 
 afterEach(() => {
   for (const directory of temporaryDirectories.splice(0)) {
@@ -62,25 +66,26 @@ describe("Knip", () => {
     });
 
     const result = runKnip(directory);
-    const output =
-      new TextDecoder().decode(result.stdout) +
-      new TextDecoder().decode(result.stderr);
+    const output = outputOf(result);
 
     expect(result.exitCode).not.toBe(0);
     expect(output).toContain("unused.ts");
   });
 
   test("detects unused exports", () => {
-    const directory = createProject({
-      "index.ts": 'import { used } from "./module";\nconsole.log(used);\n',
-      "module.ts":
-        "export const used = true;\nexport const unused = false;\n",
-    });
+    const directory = createProject(
+      {
+        "index.ts": 'import { used } from "./module";\nconsole.log(used);\n',
+        "module.ts":
+          "export const used = true;\nexport const unused = false;\n",
+      },
+      {
+        include: ["exports"],
+      },
+    );
 
     const result = runKnip(directory);
-    const output =
-      new TextDecoder().decode(result.stdout) +
-      new TextDecoder().decode(result.stderr);
+    const output = outputOf(result);
 
     expect(result.exitCode).not.toBe(0);
     expect(output).toContain("unused");
@@ -104,9 +109,7 @@ describe("Knip", () => {
     );
 
     const result = runKnip(directory);
-    const output =
-      new TextDecoder().decode(result.stdout) +
-      new TextDecoder().decode(result.stderr);
+    const output = outputOf(result);
 
     expect(result.exitCode).not.toBe(0);
     expect(output).toContain("left-pad");

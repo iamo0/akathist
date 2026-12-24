@@ -61,7 +61,7 @@ Step 0 has three parts, done in this order.
   unused code and dependencies (Knip), import cycles, dependency audit, coverage threshold, secrets,
   documentation checks (links, spelling), agent-file lint, and the git hook.
 - `bun run check` stays the single entry point; what runs only in CI is decided together with the CI design.
-- Knip is verified first, because the trial run was inconclusive.
+- Knip is verified: `knip.test.ts` covers unused files, exports, dependencies, and a clean project; `bun run check` runs Knip.
 - Done when: every gate above fails on its broken sample and passes on the clean tree, versions are pinned,
   and the commands are recorded in `AGENTS.md`.
 

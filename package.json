@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "bun fmt --check && bun lint --type-aware --max-warnings 0 && bun check",
+    "check": "bun fmt --check && bun lint --type-aware --max-warnings 0 && bun check && knip",
     "test:unit": "bun test",
     "test:e2e": "playwright test",
     "test": "bun run check && bun run test:unit && bun run test:e2e"

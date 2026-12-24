@@ -15,8 +15,7 @@ Hosting is assumed to be GitHub; the CI design is not decided yet.
 
 ### Adopted now
 
-- Unused files, exports, and dependencies: Knip. Not verified here: a trial run in a sandbox gave inconclusive results,
-  so it is verified during setup (step 0c).
+- Unused files, exports, and dependencies: Knip (`6.57.0`), configured in `knip.json` and run by `bun run check`. Verified during step 0c: tests cover unused files, exports, dependencies, and a clean project.
 - Import cycles: the `import/no-cycle` and `import/no-self-import` rules of `bun lint`; no separate tool.
 - Dependency vulnerabilities: `bun audit` (with `--audit-level` and `--production`). Verified: it exits 1 when advisories are found.
 - Test coverage: `bun test --coverage` with `coverageThreshold` in `bunfig.toml`. Verified: tests fail when coverage is below the threshold.
@@ -64,4 +63,4 @@ database, and API tools. Mutation testing of the pure logic is noted as a possib
 
 - More tools to pin and keep updated; the exact versions are pinned during step 0c.
 - The CI-dependent parts stay open until the CI design is decided.
-- Verified so far: `bun audit` and the coverage threshold; to verify: Knip, the others during setup.
+- Verified: `bun audit`, the coverage threshold, and Knip (`6.57.0`); remaining gates are verified during setup.
