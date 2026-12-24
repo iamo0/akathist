@@ -7,6 +7,8 @@ typeAware = true
 plugins = ["./quality/no-comments.ts"]
 
 [lint.rules]
+"import/no-cycle" = "error"
+"import/no-self-import" = "error"
 "local/no-comments" = "error"
 
 [[lint.overrides]]

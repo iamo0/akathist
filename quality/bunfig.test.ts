@@ -76,6 +76,34 @@ describe("bunfig.toml import restrictions", () => {
     expect(output).toContain("player must not import labeler");
   });
 
+  test("reports a direct circular import", async () => {
+    const { exitCode, output } = await runLint({
+      "a.ts": 'import { b } from "./b";\nexport const a = b;\n',
+      "b.ts": 'import { a } from "./a";\nexport const b = a;\n',
+    });
+    expect(exitCode).toBe(1);
+    expect(output).toContain("import/no-cycle");
+  });
+
+  test("reports an indirect circular import", async () => {
+    const { exitCode, output } = await runLint({
+      "a.ts": 'import { b } from "./b";\nexport const a = b;\n',
+      "b.ts": 'import { c } from "./c";\nexport const b = c;\n',
+      "c.ts": 'import { a } from "./a";\nexport const c = a;\n',
+    });
+    expect(exitCode).toBe(1);
+    expect(output).toContain("import/no-cycle");
+  });
+
+  test("reports a direct self-import", async () => {
+    const { exitCode, output } = await runLint({
+      "module.ts":
+        'import * as self from "./module";\nexport const value = self.value;\n',
+    });
+    expect(exitCode).toBe(1);
+    expect(output).toContain("import/no-self-import");
+  });
+
   test("allows labeler and player to import core", async () => {
     const { exitCode, output } = await runLint({
       "core/shared.ts": shared,
