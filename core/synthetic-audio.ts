@@ -1,4 +1,4 @@
-export type Segment = {
+type Segment = {
   startSec: number;
   endSec: number;
   frequencyHz: number;
