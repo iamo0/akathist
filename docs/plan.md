@@ -129,9 +129,10 @@ About 80% of the effort moves to data preparation:
 
 ## Needed from the owner
 
-| When                     | What                                                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Before step 0c is closed | A decision on the secrets scanner: `betterleaks` does not install on macOS ARM via npm; propose switching to `gitleaks` or another solution |
-| Before step 1 is closed  | Confirm `docs/format.md` (ADR 0004) and the PoC rule for matching fragments by position (ADR 0002)                                          |
-| Before step 3 is closed  | Text and audio of the hard fragment; agreement on `docs/boundaries.md`                                                                      |
-| Before step 7            | A phone for the manual check                                                                                                                |
+| When                     | What                                                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Before step 0c is closed | A decision on the secrets scanner: `betterleaks` does not install on macOS ARM via npm; propose switching to `gitleaks` or another solution                                        |
+| Before step 0c is closed | A decision on documentation checks: `lychee` and `typos` are Rust binaries without npm wrappers; propose switching to `cspell` and `linkinator` for cross-platform reproducibility |
+| Before step 1 is closed  | Confirm `docs/format.md` (ADR 0004) and the PoC rule for matching fragments by position (ADR 0002)                                                                                 |
+| Before step 3 is closed  | Text and audio of the hard fragment; agreement on `docs/boundaries.md`                                                                                                             |
+| Before step 7            | A phone for the manual check                                                                                                                                                       |
