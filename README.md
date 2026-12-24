@@ -48,6 +48,7 @@ reading and singing are mixed, sometimes with heavy reverb.
 ### Prerequisites
 
 - [Bun](https://bun.sh/) installed (version pinned in `.bun-version`).
+- [mise](https://mise.jdx.dev/) installed (manages cross-platform CLI tools like `lychee`, `typos`, `betterleaks`, and `agnix`).
 
 ### Install
 

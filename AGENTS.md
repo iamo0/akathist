@@ -149,3 +149,11 @@ quality/         local lint plugin, gate configurations (Knip), and their tests
 
 ADRs live in `docs/adr/`, numbered `NNNN-short-title.md`. Accepted ADRs are never rewritten;
 they are replaced by a new ADR that references the old one. See `docs/adr/README.md`.
+
+## Local Setup
+
+To enable the pre-commit hook, run:
+
+```bash
+git config core.hooksPath .githooks
+```

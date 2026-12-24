@@ -1,0 +1,5 @@
+[tools]
+betterleaks = "latest"
+lychee = "latest"
+typos = "latest"
+"github:agent-sh/agnix" = "latest"

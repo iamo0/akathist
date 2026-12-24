@@ -15,6 +15,7 @@ Hosting is assumed to be GitHub; the CI design is not decided yet.
 
 ### Adopted now
 
+- CLI tools management: mise (for betterleaks, lychee, typos, agnix) to ensure cross-platform reproducibility. Bun version remains pinned via `.bun-version`.
 - Unused files, exports, and dependencies: Knip (`6.57.0`), configured in `quality/knip.json` and run by `bun run check`. Verified during step 0c: tests cover unused files, exports, dependencies, and a clean project.
 - Import cycles: the `import/no-cycle` and `import/no-self-import` rules of `bun lint`; no separate tool.
 - Dependency vulnerabilities: `bun audit` (with `--audit-level` and `--production`). Verified: it exits 1 when advisories are found.
