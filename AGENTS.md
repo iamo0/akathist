@@ -86,6 +86,7 @@ execution is unavailable, state the limitation explicitly.
 - Playwright runs browser tests (`*.e2e.ts`) under Node.js (ADR 0010); the `playwright` binary is the project's own.
 - Commands: `bun run check` (format check, lint, types, unused code and dependencies), `bun run test:unit` (unit and contract tests, the same as
   `bun test`), `bun run test:e2e` (browser tests), and `bun run test` (all three in this order).
+- Run `bun run audit` (needs network) after adding or updating a dependency (ADR 0023).
 - Browser tests need Chromium once per machine: `npx playwright install chromium`.
 
 ## Repository layout (ADR 0011, ADR 0020)

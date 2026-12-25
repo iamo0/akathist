@@ -50,3 +50,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0020 | Quality tooling lives in `quality/`                                  | Accepted           |
 | 0021 | Unit coverage and browser test separation                            | Accepted           |
 | 0022 | Quality gates and external CLI tools                                 | Accepted           |
+| 0023 | Dependency audit runs outside check                                  | Accepted           |
