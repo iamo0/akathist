@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "bun fmt --check && bun lint --type-aware --max-warnings 0 && bun check && mise exec -- betterleaks filesystem . --redact --no-banner && mise exec -- agnix AGENTS.md --strict && knip --config quality/knip.json",
+    "check": "bun fmt --check && bun lint --type-aware --max-warnings 0 && bun check && mise exec -- betterleaks filesystem . --redact --no-banner && mise exec -- lychee --no-progress . && mise exec -- agnix AGENTS.md --strict && knip --config quality/knip.json",
     "audit": "bun audit",
     "test:unit": "bun test --coverage",
     "test:e2e": "playwright test",
