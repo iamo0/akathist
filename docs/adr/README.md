@@ -52,3 +52,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0022 | Quality gates and external CLI tools                                 | Accepted           |
 | 0023 | Dependency audit runs outside check                                  | Accepted           |
 | 0024 | Separate product tests from quality-tool tests                       | Accepted           |
+| 0025 | Tokenization rules                                                   | Accepted           |
