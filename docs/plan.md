@@ -55,7 +55,7 @@ Step 0 has three parts, done in this order.
 - Done when: one `bun run test` runs `check`, the unit tests, and the browser tests green, Playwright under Node works next to bun
   ([ADR 0010](adr/0010-tooling.md)), and the exact commands are written into `AGENTS.md`.
 
-#### [ ] Step 0c. Additional quality gates ([ADR 0019](adr/0019-additional-quality-gates.md))
+#### [ ] Step 0c. Additional quality gates ([ADR 0022](adr/0022-quality-gates-and-external-cli-tools.md))
 
 - Added one at a time, each shown red before green (a deliberately broken sample must fail):
   unused code and dependencies (Knip), import cycles, dependency audit, coverage threshold, secrets,

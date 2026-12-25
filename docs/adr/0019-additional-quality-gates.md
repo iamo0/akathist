@@ -1,6 +1,6 @@
 # 0019. Additional quality gates
 
-- Status: Accepted
+- Status: Superseded by 0022
 - Date: 2026-12-19
 
 ## Context
@@ -15,8 +15,8 @@ Hosting is assumed to be GitHub; the CI design is not decided yet.
 
 ### Adopted now
 
-- CLI tools management: mise (for betterleaks, lychee, typos, agnix) to ensure cross-platform reproducibility. Bun version remains pinned via `.bun-version`.
-- Unused files, exports, and dependencies: Knip (`6.57.0`), configured in `quality/knip.json` and run by `bun run check`. Verified during step 0c: tests cover unused files, exports, dependencies, and a clean project.
+- Unused files, exports, and dependencies: Knip. Not verified here: a trial run in a sandbox gave inconclusive results,
+  so it is verified during setup (step 0c).
 - Import cycles: the `import/no-cycle` and `import/no-self-import` rules of `bun lint`; no separate tool.
 - Dependency vulnerabilities: `bun audit` (with `--audit-level` and `--production`). Verified: it exits 1 when advisories are found.
 - Test coverage: `bun test --coverage` with `coverageThreshold` in `bunfig.toml`. Verified: tests fail when coverage is below the threshold.
@@ -64,4 +64,4 @@ database, and API tools. Mutation testing of the pure logic is noted as a possib
 
 - More tools to pin and keep updated; the exact versions are pinned during step 0c.
 - The CI-dependent parts stay open until the CI design is decided.
-- Verified: `bun audit`, the coverage threshold, and Knip (`6.57.0`); remaining gates are verified during setup.
+- Verified so far: `bun audit` and the coverage threshold; to verify: Knip, the others during setup.

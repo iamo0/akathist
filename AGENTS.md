@@ -80,7 +80,7 @@ execution is unavailable, state the limitation explicitly.
 
 - bun + TypeScript. Prefer code that also runs under Node.js.
 - Bun's built-in tooling (ADR 0018): `bun fmt` for formatting, `bun lint --type-aware` for linting, `bun check` for types.
-  Knip (ADR 0019) finds unused files, exports, and dependencies. One command runs all of them:
+  Knip (ADR 0022) finds unused files, exports, and dependencies. One command runs all of them:
   `bun run check`. The Bun version is pinned.
 - `bun test` runs unit and contract tests (`*.test.ts`).
 - Playwright runs browser tests (`*.e2e.ts`) under Node.js (ADR 0010); the `playwright` binary is the project's own.
@@ -123,7 +123,7 @@ quality/         local lint plugin, gate configurations (Knip), and their tests
   violations, and no lowered thresholds to make a check pass. Fix the cause or ask.
 - Do not change gate configuration (lint, format, and coverage settings in `bunfig.toml`, the git hook, CI workflows)
   as part of a feature change. Such changes go through discussion and an ADR.
-- The set of gates and their rationale live in ADR 0019, not here.
+- The set of gates and their rationale live in ADR 0022, not here.
 
 ## Invariants
 

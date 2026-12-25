@@ -46,6 +46,7 @@ One file per decision: `NNNN-short-title.md`.
 | 0016 | Golden set, boundary conventions, and metrics                        | Proposed           |
 | 0017 | Linting, formatting, and type checking (Biome)                       | Superseded by 0018 |
 | 0018 | Bun's built-in linter, formatter, and type checker                   | Accepted           |
-| 0019 | Additional quality gates                                             | Accepted           |
+| 0019 | Additional quality gates                                             | Superseded by 0022 |
 | 0020 | Quality tooling lives in `quality/`                                  | Accepted           |
 | 0021 | Unit coverage and browser test separation                            | Accepted           |
+| 0022 | Quality gates and external CLI tools                                 | Accepted           |
