@@ -3,6 +3,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -143,5 +144,28 @@ describe("bunfig.toml coverage threshold", () => {
     );
     expect(output).toContain("1 pass");
     expect(exitCode).toBe(0);
+  });
+});
+
+describe("package.json test suites", () => {
+  const packageJson = JSON.parse(
+    readFileSync(join(repoRoot, "package.json"), "utf8"),
+  ) as { scripts: Record<string, string> };
+  const { scripts } = packageJson;
+
+  test("selects product tests without quality tests", () => {
+    expect(scripts["test:unit"]).toContain("--coverage");
+    expect(scripts["test:unit"]).toContain("--path-ignore-patterns=quality/**");
+  });
+
+  test("runs quality tests without product coverage", () => {
+    expect(scripts["test:quality"]).toBe("bun test quality");
+    expect(scripts["test:quality"]).not.toContain("--coverage");
+  });
+
+  test("runs all test suites in the documented order", () => {
+    expect(scripts.test).toBe(
+      "bun run check && bun run test:unit && bun run test:quality && bun run test:e2e",
+    );
   });
 });

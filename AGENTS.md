@@ -82,10 +82,10 @@ execution is unavailable, state the limitation explicitly.
 - Bun's built-in tooling (ADR 0018): `bun fmt` for formatting, `bun lint --type-aware` for linting, `bun check` for types.
   Knip (ADR 0022) finds unused files, exports, and dependencies. One command runs all of them:
   `bun run check`. The Bun version is pinned.
-- `bun test` runs unit and contract tests (`*.test.ts`).
-- Playwright runs browser tests (`*.e2e.ts`) under Node.js (ADR 0010); the `playwright` binary is the project's own.
-- Commands: `bun run check` (format check, lint, types, unused code and dependencies), `bun run test:unit` (unit and contract tests, the same as
-  `bun test`), `bun run test:e2e` (browser tests), and `bun run test` (all three in this order).
+- Product tests: `bun run test:unit` runs unit and contract tests for application code and enforces the coverage threshold.
+- Quality tests: `bun run test:quality` runs tests for quality tooling, gate configurations, and repository infrastructure. They do not contribute to product coverage.
+- Playwright runs browser tests (`*.e2e.ts`) under Node.js (ADR 0010); the `playwright` binary is the project's own. Run them with `bun run test:e2e`.
+- `bun run test` runs `check`, product tests, quality tests, and browser tests in that order.
 - Run `bun run audit` (needs network) after adding or updating a dependency (ADR 0023).
 - Browser tests need Chromium once per machine: `npx playwright install chromium`.
 
@@ -99,7 +99,8 @@ player/          embeddable client
 quality/         local lint plugin, gate configurations (Knip), and their tests
 ```
 
-- Tests live next to the code they test: `x.ts` + `x.test.ts`; browser tests are `x.e2e.ts`.
+- Product tests live next to the code they test: `x.ts` + `x.test.ts`; browser tests are `x.e2e.ts`.
+- Quality-tool and infrastructure tests live in `quality/` next to the tooling or gate configuration they verify. They run separately from product tests.
 - Test data is inline in the tests. There are no `fixtures/` or `utils/` directories.
   A helper lives next to what it serves; a shared helper is a normal module in `core/` with its own tests.
 - `labeler/` and `player/` never import each other. Shared code goes into `core/`.
@@ -108,9 +109,9 @@ quality/         local lint plugin, gate configurations (Knip), and their tests
 
 ## Testing rules (ADR 0012)
 
-- Prefer targeted tests that mirror modules: the test for `x.ts` is `x.test.ts` next to it,
-  for example `quality/no-comments.ts` and `quality/no-comments.test.ts`. This is the priority.
-- A test that spans several modules is an exception and is named after what it integrates.
+- Prefer targeted product tests that mirror modules: the test for `x.ts` is `x.test.ts` next to it.
+- Tests for quality tooling and infrastructure belong in `quality/` and run through `bun run test:quality`, not `bun run test:unit`.
+- A test that spans several product modules is an exception and is named after what it integrates.
 - A gate's configuration is tested by a test named after it, for example `quality/knip.json` and `quality/knip.test.ts`:
   the test runs the tool on a broken sample (it must fail) and on a clean one (it must pass).
 - Never wait for real time in tests. Time is injected through the `Clock` interface in `core/`.

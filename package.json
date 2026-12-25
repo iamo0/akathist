@@ -5,9 +5,10 @@
   "scripts": {
     "check": "bun fmt --check && bun lint --type-aware --max-warnings 0 && bun check && mise exec -- betterleaks filesystem . --redact --no-banner && mise exec -- lychee --no-progress . && mise exec -- typos . && mise exec -- agnix AGENTS.md --strict && knip --config quality/knip.json",
     "audit": "bun audit",
-    "test:unit": "bun test --coverage",
+    "test:unit": "bun test --coverage --path-ignore-patterns=quality/**",
     "test:e2e": "playwright test",
-    "test": "bun run check && bun run test:unit && bun run test:e2e"
+    "test": "bun run check && bun run test:unit && bun run test:quality && bun run test:e2e",
+    "test:quality": "bun test quality"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
