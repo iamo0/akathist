@@ -55,16 +55,20 @@ Step 0 has three parts, done in this order.
 - Done when: one `bun run test` runs `check`, the unit tests, and the browser tests green, Playwright under Node works next to bun
   ([ADR 0010](adr/0010-tooling.md)), and the exact commands are written into `AGENTS.md`.
 
-#### [ ] Step 0c. Additional quality gates ([ADR 0022](adr/0022-quality-gates-and-external-cli-tools.md))
+#### [x] Step 0c. Additional quality gates ([ADR 0022](adr/0022-quality-gates-and-external-cli-tools.md))
 
-- Added one at a time, each shown red before green (a deliberately broken sample must fail):
-  unused code and dependencies (Knip), import cycles, dependency audit, coverage threshold, secrets,
-  documentation checks (links, spelling), agent-file lint, and the git hook.
-- `bun run check` stays the single entry point, except the dependency audit: `bun run audit`
-  ([ADR 0023](adr/0023-dependency-audit-outside-check.md)). What runs only in CI is decided together with the CI design.
-- Knip is verified: `quality/knip.test.ts` covers unused files, exports, dependencies, and a clean project; `bun run check` runs Knip.
-- Done when: every gate above fails on its broken sample and passes on the clean tree, versions are pinned,
-  and the commands are recorded in `AGENTS.md`.
+- `bun run check` runs formatting, linting, type checking, import-cycle rules, Betterleaks, Lychee,
+  Typos, agnix (`AGENTS.md --strict`), and Knip. `bun run test:unit` verifies the coverage threshold.
+- Gate behavior is covered by targeted RED/GREEN tests:
+  Knip (`quality/knip.test.ts`), import cycles and coverage threshold (`quality/bunfig.test.ts`),
+  secrets (`quality/betterleaks.test.ts`), broken links (`quality/lychee.test.ts`),
+  spelling (`quality/typos.test.ts`), and the pre-commit hook (`quality/git-hook.test.ts`).
+- External CLI versions are pinned in `.mise.toml`; Bun is pinned in `.bun-version`.
+- `bun run audit` is a separate manual check after adding or updating dependencies, as specified by
+  [ADR 0023](adr/0023-dependency-audit-outside-check.md). It is not part of `bun run check`.
+- The local pre-commit hook runs `bun run check`. Enable it with `git config core.hooksPath .githooks`.
+  CI enforcement is deferred to the CI design.
+- Commands and local setup instructions are recorded in `AGENTS.md`.
 
 ### [ ] Step 1. Format and tokenizer (`core/`)
 
