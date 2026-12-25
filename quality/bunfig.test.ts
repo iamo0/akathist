@@ -23,7 +23,10 @@ afterEach(() => {
 
 type LintRun = { exitCode: number; output: string };
 
-const runLint = async (files: Record<string, string>): Promise<LintRun> => {
+const runBun = async (
+  args: string[],
+  files: Record<string, string>,
+): Promise<LintRun> => {
   const dir = mkdtempSync(join(tmpdir(), "bunfig-"));
   workDirs.push(dir);
   for (const name of ["bunfig.toml", "tsconfig.json", "package.json"]) {
@@ -40,7 +43,7 @@ const runLint = async (files: Record<string, string>): Promise<LintRun> => {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   }
-  const child = Bun.spawn([process.execPath, "lint", "--format", "unix"], {
+  const child = Bun.spawn([process.execPath, ...args], {
     cwd: dir,
     stdout: "pipe",
     stderr: "pipe",
@@ -52,6 +55,16 @@ const runLint = async (files: Record<string, string>): Promise<LintRun> => {
   const exitCode = await child.exited;
   return { exitCode, output: stdout + stderr };
 };
+
+const runLint = (files: Record<string, string>): Promise<LintRun> =>
+  runBun(["lint", "--format", "unix"], files);
+
+const runCoverage = (calls: string): Promise<LintRun> =>
+  runBun(["test", "--coverage"], {
+    "sample.ts":
+      "export const first = () => 1;\nexport const second = () => 2;\nexport const third = () => 3;\n",
+    "sample.test.ts": `import { expect, test } from "bun:test";\nimport { first, second, third } from "./sample";\ntest("sample", () => {\n  expect([${calls}]).toBeDefined();\n});\n`,
+  });
 
 const shared = "export const shared = 1;\n";
 
@@ -113,6 +126,22 @@ describe("bunfig.toml import restrictions", () => {
         'import { shared } from "../core/shared";\nexport const used = shared;\n',
     });
     expect(output).not.toContain("must not import");
+    expect(exitCode).toBe(0);
+  });
+});
+
+describe("bunfig.toml coverage threshold", () => {
+  test("fails when unit test coverage is below the threshold", async () => {
+    const { exitCode, output } = await runCoverage("first()");
+    expect(output).toContain("1 pass");
+    expect(exitCode).toBe(1);
+  });
+
+  test("passes when every function and line is covered", async () => {
+    const { exitCode, output } = await runCoverage(
+      "first(), second(), third()",
+    );
+    expect(output).toContain("1 pass");
     expect(exitCode).toBe(0);
   });
 });
