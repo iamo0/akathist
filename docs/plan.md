@@ -20,7 +20,7 @@ Hypotheses the PoC must answer:
 Every step starts with failing tests (TDD, [ADR 0012](adr/0012-test-strategy.md)). Before writing code for a step,
 the list of test names is agreed with the owner.
 
-### [ ] Step 0. Checks and scaffold
+### [x] Step 0. Checks and scaffold
 
 Step 0 has three parts, done in this order.
 
