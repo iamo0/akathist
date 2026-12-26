@@ -21,7 +21,6 @@ const file = (changes: object = {}) => ({
   version: 0,
   tokenizer: 1,
   normalizer: 1,
-  blocks: "p, li",
   audio: { src: "kondak.mp3", durationSec: 12.5 },
   timeline: [entry()],
   ...changes,
@@ -59,9 +58,8 @@ describe("timings", () => {
     expect(() => parse(file({ tokenizer: 2 }))).toThrow("tokenizer");
   });
 
-  test("rejects an unsupported normalizer version or an empty selector", () => {
+  test("rejects an unsupported normalizer version", () => {
     expect(() => parse(file({ normalizer: 2 }))).toThrow("normalizer");
-    expect(() => parse(file({ blocks: " " }))).toThrow("blocks");
   });
 
   test("rejects a missing or mistyped field", () => {

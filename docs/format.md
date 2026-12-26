@@ -17,7 +17,6 @@ interface Timings {
   version: 0;
   tokenizer: 1;
   normalizer: 1;
-  blocks: string;
   audio: { src: string; durationSec: number };
   timeline: Entry[];
 }
@@ -38,10 +37,8 @@ interface Word {
 }
 ```
 
-- `blocks` is a CSS selector, usually `p, li`. The container itself is chosen when the player is
-  embedded and is not part of the file.
-- A fragment is an element inside the container that matches `blocks`, contains no other matching
-  element, and has at least one token.
+- The container of the text is chosen when the player is embedded and is not part of the file.
+- A fragment is a block of the container that has at least one token (see section 3).
 - `hash` and `occurrence` identify the fragment (see section 3).
 - `timeline` is ordered by time. A fragment voiced several times has several entries.
   An unvoiced fragment has none.
@@ -51,8 +48,10 @@ interface Word {
 
 ## 3. Fragment text and identity
 
-1. The text of a fragment is the text of all its descendants in document order, so a word split
-   by inline tags stays one word. `<br>` separates words.
+1. Blocks come from the HTML structure. The inline elements `a`, `b`, `em`, `font`, `i`, `mark`,
+   `small`, `span`, `strong`, `sub`, `sup`, `u`, and `wbr` do not break the text. Every other
+   element, including `br`, ends the current block and starts a new one. Comments and the
+   contents of `script`, `style`, and `template` are ignored. CSS is not consulted.
 2. Tokens come from `core/tokenize.ts`.
 3. To normalize a token, remove U+0300, U+0301, and soft hyphens, apply NFC, map U+0450 to `е`
    and U+045D to `и`, and lowercase. `й` and `ё` are kept.
@@ -69,7 +68,7 @@ Seconds from the beginning of the audio, with at most three decimal places.
 
 Rules that need only the file:
 
-1. `version`, `tokenizer`, and `normalizer` have the supported values; `blocks` is not empty.
+1. `version`, `tokenizer`, and `normalizer` have the supported values.
 2. `audio.src` is not empty and `audio.durationSec` is positive.
 3. `hash` is 16 lowercase hexadecimal digits; `occurrence` is a non-negative integer.
 4. For every entry and word: `0 <= start < end <= audio.durationSec`.
@@ -91,7 +90,6 @@ The fragment `Радуйся, Невесто` is read twice. Headings have no en
   "version": 0,
   "tokenizer": 1,
   "normalizer": 1,
-  "blocks": "p, li",
   "audio": { "src": "kondak.mp3", "durationSec": 12.5 },
   "timeline": [
     {

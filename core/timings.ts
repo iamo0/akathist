@@ -21,7 +21,6 @@ export interface Timings {
   version: 0;
   tokenizer: 1;
   normalizer: 1;
-  blocks: string;
   audio: { src: string; durationSec: number };
   timeline: Entry[];
 }
@@ -138,7 +137,6 @@ export function parseTimings(json: string): Timings {
   check(version === 0, "version is not supported");
   check(tokenizer === 1, "tokenizer version is not supported");
   check(normalizer === 1, "normalizer version is not supported");
-  const blocks = filled(source["blocks"], "blocks");
   const audio = record(source["audio"], "audio");
   const src = filled(audio["src"], "audio.src");
   const durationSec = audio["durationSec"];
@@ -160,7 +158,6 @@ export function parseTimings(json: string): Timings {
     version,
     tokenizer,
     normalizer,
-    blocks,
     audio: { src, durationSec },
     timeline,
   };

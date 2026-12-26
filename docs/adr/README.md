@@ -55,3 +55,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0025 | Tokenization rules                                                   | Accepted           |
 | 0026 | Fragment anchors: optional sections and child position               | Superseded by 0027 |
 | 0027 | Fragments are identified by a hash of their content                  | Accepted           |
+| 0028 | Text blocks come from the HTML structure                             | Accepted           |
