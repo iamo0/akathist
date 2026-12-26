@@ -56,3 +56,5 @@ One file per decision: `NNNN-short-title.md`.
 | 0026 | Fragment anchors: optional sections and child position               | Superseded by 0027 |
 | 0027 | Fragments are identified by a hash of their content                  | Accepted           |
 | 0028 | Text blocks come from the HTML structure                             | Accepted           |
+| 0029 | The rough pass marks fragment starts only                            | Accepted           |
+| 0030 | Syllable-based draft of word positions is deferred                   | Deferred           |

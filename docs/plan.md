@@ -84,11 +84,12 @@ Step 0 has three parts, done in this order.
   Tests: normalization, hash, block lookup on a page.
 - Done when: format v0 is documented, confirmed by the owner, and covered by tests.
 
-### [ ] Step 2. Labeler core (no UI)
+### [x] Step 2. Labeler core (no UI)
 
 - Walking skeleton (red first): key presses at given times produce the expected export, using the injected clock.
 - Then: model, commands (set / move / delete a boundary), undo/redo, validation, segment types, "disputed" flag.
-  The syllable-based draft of word positions comes last; it is separable.
+  The syllable-based draft of word positions is deferred
+  ([ADR 0030](adr/0030-defer-syllable-draft.md), step 3a).
 - Done when: the skeleton and unit tests pass on the fake clock.
 
 ### [ ] Step 3. Labeler shell
@@ -99,6 +100,11 @@ Step 0 has three parts, done in this order.
 - Needs from the owner: text and audio of the hard fragment (2-3 minutes) and agreement on `docs/boundaries.md`.
   Labeling the golden set then runs in parallel with the next steps.
 - Done when: the owner can load the real fragment and work in the tool.
+
+### [ ] Step 3a. Decide on the syllable draft ([ADR 0030](adr/0030-defer-syllable-draft.md))
+
+- The owner labels the real hard fragment and notes how long the word boundaries took.
+- Done when: a new ADR accepts or rejects the draft; if accepted, the plan has a step for it.
 
 ### [ ] Step 4. Player core (no UI)
 
