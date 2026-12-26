@@ -43,7 +43,7 @@ One file per decision: `NNNN-short-title.md`.
 | 0013 | Text normalization and fragment hashes                               | Deferred           |
 | 0014 | Content-based fragment matching and re-linking after edits           | Proposed           |
 | 0015 | Choice of the forced-alignment model                                 | Open               |
-| 0016 | Golden set, boundary conventions, and metrics                        | Proposed           |
+| 0016 | Golden set, boundary conventions, and metrics                        | Accepted           |
 | 0017 | Linting, formatting, and type checking (Biome)                       | Superseded by 0018 |
 | 0018 | Bun's built-in linter, formatter, and type checker                   | Accepted           |
 | 0019 | Additional quality gates                                             | Superseded by 0022 |

@@ -1,6 +1,6 @@
 # 0016. Golden set, boundary conventions, and metrics
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-19
 
 ## Context
@@ -8,11 +8,11 @@
 Neural alignment cannot be unit-tested; it needs a hand-labeled reference and agreed metrics.
 Without a single boundary convention, labels drift between words and sessions.
 
-## Decision (proposed)
+## Decision
 
 - Golden set: 2-3 minutes of the hardest material, labeled by the owner with the labeler,
   with a segment type per fragment: reading, chanting, chanting with reverb.
-- Boundary convention (to be written in `docs/boundaries.md`):
+- Boundary convention (written in `docs/boundaries.md`):
   - a word starts at the onset of its first sound and ends at the end of its last sound, excluding the reverb tail;
   - pauses and breaths belong to no word;
   - in slurred chanting, the boundary is placed at the nearest syllable transition and the word is flagged as disputed;
