@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Labeler</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font: 18px/1.5 system-ui;
+        max-width: 44rem;
+        margin: auto;
+        padding: 1rem;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        background: Canvas;
+        padding: 0.5rem 0;
+      }
+      audio {
+        width: 100%;
+      }
+      ol {
+        list-style: none;
+        padding: 0;
+      }
+      li {
+        cursor: pointer;
+        display: grid;
+        grid-template-columns: auto 7rem 1fr;
+        gap: 0.5rem;
+        align-items: baseline;
+        padding: 0.15rem 0.5rem;
+        border-left: 0.4rem solid var(--tone);
+        background: color-mix(in srgb, var(--tone) 9%, transparent);
+      }
+      li button {
+        font:
+          0.7rem ui-monospace,
+          monospace;
+        text-align: left;
+        background: none;
+        border: 0;
+        padding: 0;
+        color: GrayText;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      li[data-color="0"] {
+        --tone: #2f6fdb;
+      }
+      li[data-color="1"] {
+        --tone: #c26a00;
+      }
+      li[data-color="2"] {
+        --tone: #1f8a4c;
+      }
+      li[data-color="3"] {
+        --tone: #9b4dca;
+      }
+      li[data-color="4"] {
+        --tone: #c2375a;
+      }
+      li[data-color="5"] {
+        --tone: #00838f;
+      }
+      li.skipped {
+        opacity: 0.45;
+      }
+      li[aria-current="true"] {
+        background: Highlight;
+        color: HighlightText;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label>Text <input id="text" type="file" accept=".html,.txt" /></label>
+      <label>Audio <input id="audio" type="file" accept="audio/*" /></label>
+      <label>Import <input id="import" type="file" accept=".json" /></label>
+      <button id="export" type="button">Export</button>
+      <button id="skip" type="button">Skip</button>
+      <button id="unskip" type="button">Unskip</button>
+      <audio controls></audio>
+      <p>
+        Space: mark start. S: skip. P: play/pause. Ctrl+Z / Ctrl+Shift+Z: undo,
+        redo.
+      </p>
+    </header>
+    <ol></ol>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

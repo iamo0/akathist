@@ -1,11 +1,14 @@
 import type { Clock } from "../core/clock";
 import type { Fragment } from "../core/fragments";
+import { findFragment } from "../core/timings";
 import type { Entry, Timings } from "../core/timings";
 
 interface Options {
   fragments: Fragment[];
   audio: Timings["audio"];
   clock: Clock;
+  restore?: Timings;
+  skipped?: number[];
 }
 
 type Word = NonNullable<NonNullable<Entry["words"]>[number]>;
@@ -21,6 +24,7 @@ interface Mark {
 interface State {
   marks: readonly Mark[];
   cursor: number;
+  skipped: readonly number[];
 }
 
 const STEP = 0.001;
@@ -41,8 +45,42 @@ function startOf(mark: Mark): number {
   return timed(mark)[0]?.start ?? mark.start;
 }
 
-export function createSession({ fragments, audio, clock }: Options) {
-  let state: State = { marks: [], cursor: 0 };
+function restoreState(fragments: Fragment[], timings?: Timings) {
+  const timeline = timings?.timeline ?? [];
+  let cursor = 0;
+  const marks = timeline.flatMap((entry, index): Mark[] => {
+    const fragment = findFragment(entry, fragments);
+    if (fragment === undefined) return [];
+    cursor = fragments.indexOf(fragment) + 1;
+    const { start, end, segment, words } = entry;
+    const limit = timeline[index + 1]?.start ?? timings?.audio.durationSec;
+    const mark: Mark = { fragment, start };
+    if (end !== limit) mark.end = end;
+    if (segment !== undefined) mark.segment = segment;
+    if (words !== undefined) mark.words = words;
+    return [mark];
+  });
+  return { marks, cursor };
+}
+
+export function createSession({
+  fragments,
+  audio,
+  clock,
+  restore,
+  skipped = [],
+}: Options) {
+  const advance = (from: number, excluded: readonly number[]) => {
+    let at = from;
+    while (excluded.includes(at)) at += 1;
+    return at;
+  };
+  const restored = restoreState(fragments, restore);
+  let state: State = {
+    marks: restored.marks,
+    cursor: advance(restored.cursor, skipped),
+    skipped,
+  };
   const past: State[] = [];
   let future: State[] = [];
 
@@ -84,20 +122,43 @@ export function createSession({ fragments, audio, clock }: Options) {
     });
     if (taken) return;
     apply({
+      ...state,
       marks: [...state.marks, { fragment, start }].toSorted(
         (a, b) => startOf(a) - startOf(b),
       ),
-      cursor: state.cursor + 1,
+      cursor: advance(state.cursor + 1, state.skipped),
     });
   };
 
   return {
+    get cursor() {
+      return state.cursor;
+    },
+    get skipped() {
+      return state.skipped;
+    },
+    setSkipped(indices: number[], skip: boolean) {
+      const others = state.skipped.filter((index) => !indices.includes(index));
+      const next = skip ? [...others, ...indices] : others;
+      apply({
+        marks: state.marks.filter(
+          (other) => !next.includes(fragments.indexOf(other.fragment)),
+        ),
+        cursor: advance(state.cursor, next),
+        skipped: next,
+      });
+    },
     press(key: string) {
       if (key === "Space") mark();
-      if (key === "KeyS") apply({ ...state, cursor: state.cursor + 1 });
+      if (key === "KeyS") {
+        apply({
+          ...state,
+          cursor: advance(state.cursor + 1, state.skipped),
+        });
+      }
     },
     returnTo(cursor: number) {
-      apply({ ...state, cursor });
+      apply({ ...state, cursor: advance(cursor, state.skipped) });
     },
     move(index: number, boundary: "start" | "end", time: number) {
       const current = state.marks[index];

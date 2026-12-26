@@ -58,3 +58,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0028 | Text blocks come from the HTML structure                             | Accepted           |
 | 0029 | The rough pass marks fragment starts only                            | Accepted           |
 | 0030 | Syllable-based draft of word positions is deferred                   | Deferred           |
+| 0031 | Skipped lines are labeler state, not part of the timings             | Accepted           |

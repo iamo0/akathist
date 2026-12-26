@@ -259,4 +259,34 @@ describe("labeler session", () => {
     session.toggleDisputed(0, 0);
     expect(word()).toEqual({ start: 1, end: 2 });
   });
+
+  test("moves the cursor past skipped fragments", () => {
+    const { session, pressAt } = start();
+
+    session.setSkipped([0, 1], true);
+    pressAt(1);
+
+    expect(session.export().timeline[0]?.hash).toBe(alleluia?.hash);
+  });
+
+  test("removes the entries of skipped fragments", () => {
+    const { session, pressAt, spans } = start();
+    pressAt(1);
+    pressAt(5);
+
+    session.setSkipped([0], true);
+
+    expect(spans()).toEqual([[5, 20]]);
+  });
+
+  test("restores skipped fragments with undo", () => {
+    const { session, pressAt, spans } = start();
+    pressAt(1);
+    session.setSkipped([0], true);
+
+    session.undo();
+
+    expect(session.skipped).toEqual([]);
+    expect(spans()).toEqual([[1, 20]]);
+  });
 });

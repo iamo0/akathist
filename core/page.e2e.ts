@@ -109,3 +109,20 @@ test("uses tag names rather than computed display", async ({ page }) => {
     "снова",
   ]);
 });
+
+test("reports the selector of each block", async ({ page }) => {
+  await page.setContent(
+    '<div id="text"><h3>Икос 1</h3><p class="paint">Аллилу́иа<br><span>Ами́нь</span></p></div>',
+  );
+  const selectors = await page.locator("#text").evaluate((root, source) => {
+    const script = document.createElement("script");
+    script.textContent = `window.read = ${source}`;
+    document.head.append(script);
+    const found: string[] = [];
+    const read: unknown = Reflect.get(window, "read");
+    if (typeof read === "function") Reflect.apply(read, null, [root, found]);
+    return found;
+  }, readBlocks.toString());
+
+  expect(selectors).toEqual(["h3", "p.paint", "p.paint"]);
+});
