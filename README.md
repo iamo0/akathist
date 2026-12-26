@@ -30,16 +30,13 @@ reading and singing are mixed, sometimes with heavy reverb.
 - **Testing:** Playwright (E2E), built-in Bun test runner (unit tests)
 - **Linting & formatting:** built-in Bun tools (`bun fmt`, `bun lint`,
   `bun check`)
+- **Quality checks:** Betterleaks, Lychee, Typos, agnix, and Knip
 
 ## Repository layout
 
-- `core/` — core logic: tokenization, timing handling, synthetic audio
-  generator for tests.
-- `docs/` — project documentation.
-  - `adr/` — Architecture Decision Records.
-  - `plan.md` — living work plan with step-by-step status.
-- `quality/` — configuration and tests for code-quality checks (linters,
-  formatters, type checks).
+- `core/` — platform-independent application logic.
+- `docs/` — project documentation, design decisions, and development guidance.
+- `quality/` — configuration and tests for repository quality tooling.
 - `AGENTS.md` — guide for AI agents and contributors describing the workflow,
   standards and current state.
 
@@ -56,29 +53,32 @@ reading and singing are mixed, sometimes with heavy reverb.
 git clone https://github.com/iamo0/akathist.git
 cd akathist
 bun install
+bunx playwright install chromium
 ```
 
 ### Run checks and tests
 
 ```bash
-# Type checks, linting and formatting
+# Full suite: checks, unit tests, quality tests, and E2E tests
+bun run test
+
+# Formatting, linting, type checks, and repository checks
 bun run check
 
 # Unit tests
 bun run test:unit
 
+# Quality tooling tests
+bun run test:quality
+
 # E2E tests (Playwright)
 bun run test:e2e
 ```
-
-> **Note:** exact script names may differ. The current list is always available
-> in `package.json`.
 
 ## Roadmap
 
 The project follows a plan described in [`docs/plan.md`](docs/plan.md). Within
 the proof of concept the following hypotheses are being validated:
-
 - **H1:** a human can annotate complex material (Church Slavonic, singing with
   reverb) in an acceptable time and with sufficient accuracy.
 - **H2:** word-level highlighting works correctly on such annotations,
