@@ -75,12 +75,12 @@ Step 0 has three parts, done in this order.
   CI enforcement is deferred to the CI design.
 - Commands and local setup instructions are recorded in `AGENTS.md`.
 
-### [ ] Step 1. Format and tokenizer (`core/`)
+### [x] Step 1. Format and tokenizer (`core/`)
 
 - Tests: tokenization (words, `й`/`ё` intact, hyphens, punctuation, stress marks inside words, displayed text unchanged);
   timings parse/serialize; schema validation (order, bounds, duration, repeated fragments in the timeline, unvoiced fragments, negative cases inline).
 - Write `docs/format.md` (confirms [ADR 0004](adr/0004-timings-format.md)) and `docs/boundaries.md` ([ADR 0016](adr/0016-golden-set-boundaries-metrics.md)).
-- Fragments are matched by a content hash ([ADR 0027](adr/0027-content-hash-anchors.md)).
+- Fragments are matched by a content hash ([ADR 0027](adr/0027-content-hash-anchors.md)); block boundaries follow HTML structure ([ADR 0028](adr/0028-blocks-from-html-structure.md)).
   Tests: normalization, hash, block lookup on a page.
 - Done when: format v0 is documented, confirmed by the owner, and covered by tests.
 
