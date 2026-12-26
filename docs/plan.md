@@ -80,7 +80,8 @@ Step 0 has three parts, done in this order.
 - Tests: tokenization (words, `й`/`ё` intact, hyphens, punctuation, stress marks inside words, displayed text unchanged);
   timings parse/serialize; schema validation (order, bounds, duration, repeated fragments in the timeline, unvoiced fragments, negative cases inline).
 - Write `docs/format.md` (confirms [ADR 0004](adr/0004-timings-format.md)) and `docs/boundaries.md` ([ADR 0016](adr/0016-golden-set-boundaries-metrics.md)).
-- No normalization or hashes in the PoC ([ADR 0013](adr/0013-normalization-and-hashes.md)).
+- Fragments are matched by a content hash ([ADR 0027](adr/0027-content-hash-anchors.md)).
+  Tests: normalization, hash, block lookup on a page.
 - Done when: format v0 is documented, confirmed by the owner, and covered by tests.
 
 ### [ ] Step 2. Labeler core (no UI)
@@ -131,16 +132,16 @@ Step 0 has three parts, done in this order.
 About 80% of the effort moves to data preparation:
 
 - golden set and metrics ([ADR 0016](adr/0016-golden-set-boundaries-metrics.md));
-- normalization and hashes ([ADR 0013](adr/0013-normalization-and-hashes.md));
+- normalization for the aligner ([ADR 0013](adr/0013-normalization-and-hashes.md));
 - comparison of aligners and the choice ([ADR 0015](adr/0015-aligner-selection.md));
 - the admin tool (reviewer with confidence flags, boundary editing, export);
-- content-based matching and re-linking after text edits ([ADR 0014](adr/0014-content-based-matching.md));
+- re-linking after text edits ([ADR 0014](adr/0014-content-based-matching.md));
 - embedding into a CMS and an SEO check.
 
 ## Needed from the owner
 
-| When                    | What                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| Before step 1 is closed | Confirm `docs/format.md` (ADR 0004) and the PoC rule for matching fragments by position (ADR 0002) |
-| Before step 3 is closed | Text and audio of the hard fragment; agreement on `docs/boundaries.md`                             |
-| Before step 7           | A phone for the manual check                                                                       |
+| When                    | What                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Before step 1 is closed | Confirm `docs/format.md` (ADR 0004) and the hash rule for matching fragments (ADR 0027) |
+| Before step 3 is closed | Text and audio of the hard fragment; agreement on `docs/boundaries.md`                  |
+| Before step 7           | A phone for the manual check                                                            |

@@ -1,49 +1,117 @@
 # Timings Format Specification (ADR 0004)
 
-This document is the single source of truth for the audio-text synchronization timings format.
-Any changes to this format require a new ADR and updates to all consumers (parser, player, tests).
+This document is the single source of truth for the timings format. Changing the format
+requires an ADR, an update of this document, and a test.
 
-## 1. Data Structure
+Status: version 0, confirmed by the owner.
 
-Timings are represented as an ordered array of `Fragment` objects.
+## 1. Files
+
+One JSON file (UTF-8) describes one audio version of a text. The text itself stays in the page
+and is never copied into the timings file.
+
+## 2. Structure
 
 ```typescript
-interface Fragment {
-  id: string; // Unique identifier (e.g., "frag-001")
-  text: string; // The exact text of the fragment (preserving stress marks, 'ё', 'й')
-  startTime: number; // Start time in seconds (float, monotonically increasing)
-  endTime: number; // End time in seconds (float, strictly > startTime)
+interface Timings {
+  version: 0;
+  tokenizer: 1;
+  normalizer: 1;
+  blocks: string;
+  audio: { src: string; durationSec: number };
+  timeline: Entry[];
+}
+
+interface Entry {
+  hash: string;
+  occurrence: number;
+  start: number;
+  end: number;
+  segment?: "reading" | "chanting" | "chanting-reverb";
+  words?: (Word | null)[];
+}
+
+interface Word {
+  start: number;
+  end: number;
+  disputed?: true;
 }
 ```
 
-## 2. Time Representation
+- `blocks` is a CSS selector, usually `p, li`. The container itself is chosen when the player is
+  embedded and is not part of the file.
+- A fragment is an element inside the container that matches `blocks`, contains no other matching
+  element, and has at least one token.
+- `hash` and `occurrence` identify the fragment (see section 3).
+- `timeline` is ordered by time. A fragment voiced several times has several entries.
+  An unvoiced fragment has none.
+- `words[i]` belongs to the i-th token of the fragment, as returned by `core/tokenize.ts`.
+  `null` marks a word that is not voiced or cannot be made out in this reading.
+- Without `words`, the whole fragment is highlighted.
 
-- Time is always represented in **seconds** as a floating-point number (e.g., `12.345`).
-- Precision: up to 3 decimal places (milliseconds).
-- Sequential order: `fragments[i].endTime <= fragments[i+1].startTime`.
+## 3. Fragment text and identity
 
-## 3. Validation Rules
+1. The text of a fragment is the text of all its descendants in document order, so a word split
+   by inline tags stays one word. `<br>` separates words.
+2. Tokens come from `core/tokenize.ts`.
+3. To normalize a token, remove U+0300, U+0301, and soft hyphens, apply NFC, map U+0450 to `е`
+   and U+045D to `и`, and lowercase. `й` and `ё` are kept.
+4. `hash` is 64-bit FNV-1a over the UTF-8 bytes of the normalized tokens joined by single spaces,
+   written as 16 lowercase hexadecimal digits.
+5. `occurrence` is the zero-based index of the fragment among the fragments with the same hash,
+   in document order.
 
-1. **Monotonicity**: `fragment.startTime <= fragment.endTime`.
-2. **Text Integrity**: The `text` field must exactly match the source liturgical text. No normalization, no decomposition of `й` or `ё`.
-3. **Bounds**: The first fragment's `startTime` must be `>= 0`.
+## 4. Time
 
-## 4. Storage Format
+Seconds from the beginning of the audio, with at most three decimal places.
 
-For configuration and testing, fragments are stored in **JSON** format.
+## 5. Validation
+
+Rules that need only the file:
+
+1. `version`, `tokenizer`, and `normalizer` have the supported values; `blocks` is not empty.
+2. `audio.src` is not empty and `audio.durationSec` is positive.
+3. `hash` is 16 lowercase hexadecimal digits; `occurrence` is a non-negative integer.
+4. For every entry and word: `0 <= start < end <= audio.durationSec`.
+5. Entries are ordered and do not overlap: an entry starts no earlier than the previous one ends.
+6. Words lie inside their entry, are ordered, and do not overlap. Gaps are allowed.
+7. `words`, when present, is not empty.
+
+Rules that also need the page. An entry that breaks one is not highlighted:
+
+8. A fragment with this `hash` and `occurrence` exists.
+9. The length of `words` equals the number of tokens in the fragment.
+
+## 6. Example
+
+The fragment `Радуйся, Невесто` is read twice. Headings have no entries.
 
 ```json
-[
-  {
-    "id": "f1",
-    "text": "Благослови́, душе́ моя́, Го́спода.",
-    "startTime": 0.0,
-    "endTime": 3.5
-  }
-]
+{
+  "version": 0,
+  "tokenizer": 1,
+  "normalizer": 1,
+  "blocks": "p, li",
+  "audio": { "src": "kondak.mp3", "durationSec": 12.5 },
+  "timeline": [
+    {
+      "hash": "e78d2e15f4040e25",
+      "occurrence": 0,
+      "start": 0.4,
+      "end": 3.1,
+      "segment": "reading",
+      "words": [
+        { "start": 0.4, "end": 1.2 },
+        { "start": 1.35, "end": 3.1, "disputed": true }
+      ]
+    },
+    { "hash": "e78d2e15f4040e25", "occurrence": 0, "start": 4, "end": 7.8 }
+  ]
+}
 ```
 
-## 5. Out of Scope
+## 7. Out of scope
 
-- Content-based fragment matching (ADR 0014).
+- Normalization for an aligner, such as mapping pre-reform letters (ADR 0013).
+- Re-linking timings after text edits (ADR 0014).
 - Neural aligner output formats (ADR 0015).

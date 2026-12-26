@@ -142,7 +142,7 @@ quality/         local lint plugin, gate configurations (Knip), and their tests
 
 ## Out of scope for now
 
-- Text normalization and fragment hashes (ADR 0013), content-based fragment matching (ADR 0014),
+- Re-linking after text edits (ADR 0014), normalization for an aligner (ADR 0013),
   neural aligner selection (ADR 0015), CMS integration, SEO checks.
 - Click-to-seek, live switching of audio versions, playback speed control in the player (ADR 0008).
 - No new dependencies without discussion.

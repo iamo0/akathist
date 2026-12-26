@@ -31,7 +31,7 @@ One file per decision: `NNNN-short-title.md`.
 | 0001 | Record decisions as ADRs                                             | Accepted           |
 | 0002 | Page text stays plain HTML; anchors live in the timings file         | Accepted           |
 | 0003 | Word-level granularity with a single shared tokenizer                | Accepted           |
-| 0004 | Timings format: one file per audio version, words per timeline entry | Proposed           |
+| 0004 | Timings format: one file per audio version, words per timeline entry | Accepted           |
 | 0005 | Highlight with the CSS Custom Highlight API                          | Accepted           |
 | 0006 | Active state is a pure function of currentTime                       | Accepted           |
 | 0007 | Scroll behavior and the "jump to current passage" button             | Accepted           |
@@ -53,3 +53,5 @@ One file per decision: `NNNN-short-title.md`.
 | 0023 | Dependency audit runs outside check                                  | Accepted           |
 | 0024 | Separate product tests from quality-tool tests                       | Accepted           |
 | 0025 | Tokenization rules                                                   | Accepted           |
+| 0026 | Fragment anchors: optional sections and child position               | Superseded by 0027 |
+| 0027 | Fragments are identified by a hash of their content                  | Accepted           |
