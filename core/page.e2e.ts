@@ -82,3 +82,30 @@ test("numbers identical blocks in document order", async ({ page }) => {
 
   expect(fragments.map(({ occurrence }) => occurrence)).toEqual([0, 0, 1, 1]);
 });
+
+test("skips template contents", async ({ page }) => {
+  const blocks = await read(
+    page,
+    "<p>До<template><p>Скрытый текст</p></template>после</p>",
+  );
+
+  expect(plain(blocks)).toEqual(["Допосле"]);
+});
+
+test("uses tag names rather than computed display", async ({ page }) => {
+  const html = `
+    <style>
+      span { display: block; }
+      div { display: inline; }
+    </style>
+    <p>До<span>после</span></p>
+    <p>Текст<div>внутри</div>снова</p>
+  `;
+
+  expect(plain(await read(page, html))).toEqual([
+    "Допосле",
+    "Текст",
+    "внутри",
+    "снова",
+  ]);
+});
