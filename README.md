@@ -79,6 +79,7 @@ bun run test:e2e
 
 The project follows a plan described in [`docs/plan.md`](docs/plan.md). Within
 the proof of concept the following hypotheses are being validated:
+
 - **H1:** a human can annotate complex material (Church Slavonic, singing with
   reverb) in an acceptable time and with sufficient accuracy.
 - **H2:** word-level highlighting works correctly on such annotations,
