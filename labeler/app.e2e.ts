@@ -78,6 +78,29 @@ test("loads an audio file and a text file", async ({ page }) => {
   await expect(page.locator("audio")).toHaveJSProperty("duration", 10);
 });
 
+test("focuses the first line when text is loaded", async ({ page }) => {
+  await open(page);
+  await page.getByLabel("Text").setInputFiles({
+    name: "t.html",
+    mimeType: "text/html",
+    buffer: Buffer.from("<p>Конда́к 1</p><p>Аллилу́иа.</p>"),
+  });
+  await expect(page.locator("li").first()).toBeFocused();
+});
+
+test("S toggles the checkbox of the focused line without moving focus", async ({
+  page,
+}) => {
+  await load(page);
+  const first = page.locator("li").first();
+  await expect(first).toBeFocused();
+  await page.keyboard.press("KeyS");
+  await expect(box(page, 0)).toBeChecked();
+  await expect(first).toBeFocused();
+  await page.keyboard.press("KeyS");
+  await expect(box(page, 0)).not.toBeChecked();
+});
+
 test("lists the text blocks and highlights the next one to mark", async ({
   page,
 }) => {
@@ -103,13 +126,18 @@ test("undoes and redoes with keyboard shortcuts", async ({ page }) => {
   expect(await starts(page)).toEqual([1]);
 });
 
-test("restores the work after a reload", async ({ page }) => {
+test("starts a fresh session after a reload", async ({ page }) => {
   await load(page);
   await markAt(page, 1);
   await page.reload();
+  await page.getByLabel("Text").setInputFiles({
+    name: "t.html",
+    mimeType: "text/html",
+    buffer: Buffer.from("<p>Конда́к 1</p><p>Аллилу́иа.</p><p>Ами́нь.</p>"),
+  });
   await loadAudio(page);
-  await expect(next(page)).toContainText("Аллилу́иа.");
-  expect(await starts(page)).toEqual([1]);
+  await expect(page.locator("li")).toHaveCount(3);
+  expect(await starts(page)).toEqual([]);
 });
 
 test("imports exported JSON and continues labeling", async ({ page }) => {
@@ -127,11 +155,68 @@ test("imports exported JSON and continues labeling", async ({ page }) => {
   expect(await starts(page)).toEqual([1, 4]);
 });
 
+test("import focuses the last possible line when every line is marked", async ({
+  page,
+}) => {
+  await load(page);
+  await markAt(page, 1);
+  await markAt(page, 4);
+  await markAt(page, 8);
+  const json = await exported(page);
+  await page.getByLabel("Import").setInputFiles({
+    name: "t.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(json),
+  });
+  await expect(next(page)).toContainText("Ами́нь.");
+});
+
 const box = (page: Page, line: number) => page.getByRole("checkbox").nth(line);
 
 test("shows the selector next to each line", async ({ page }) => {
   await load(page);
   await expect(page.locator("li button").first()).toHaveText("p");
+});
+
+test("keeps the audio player above the list while scrolling", async ({
+  page,
+}) => {
+  await load(page);
+  await page.locator("ol").evaluate((list) => {
+    const first = list.querySelector("li");
+    if (!first) throw new Error("No list items");
+    for (let i = 0; i < 40; i += 1) {
+      list.append(first.cloneNode(true));
+    }
+  });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const audio = await page.locator("audio").boundingBox();
+  if (!audio) throw new Error("Audio player is not visible");
+  const target = await page.evaluate(
+    ({ x, y }) => document.elementFromPoint(x, y)?.tagName,
+    { x: audio.x + audio.width / 2, y: audio.y + audio.height / 2 },
+  );
+  expect(target).toBe("AUDIO");
+});
+
+test("shows and updates the timeline in each line", async ({ page }) => {
+  await load(page);
+  const first = page.locator("li").nth(0);
+  await expect(first).not.toContainText("—");
+  await markAt(page, 1);
+  await expect(first).toContainText("00:01 – 00:10");
+  await markAt(page, 4);
+  await expect(first).toContainText("00:01 – 00:04");
+  await expect(page.locator("li").nth(1)).toContainText("00:04 – 00:10");
+});
+
+test("removes timing from the selected line", async ({ page }) => {
+  await load(page);
+  await markAt(page, 1);
+  await markAt(page, 4);
+  await box(page, 0).click();
+  await page.getByRole("button", { name: "Remove timing" }).click();
+  expect(await starts(page)).toEqual([4]);
 });
 
 test("colors lines by selector", async ({ page }) => {
@@ -145,6 +230,17 @@ test("selects all lines with the same selector", async ({ page }) => {
   await expect(page.locator("li input:checked")).toHaveCount(3);
 });
 
+test("deselects all lines when clicking the selected selector again", async ({
+  page,
+}) => {
+  await load(page);
+  const selector = page.locator("li button").first();
+  await selector.click();
+  await expect(page.locator("li input:checked")).toHaveCount(3);
+  await selector.click();
+  await expect(page.locator("li input:checked")).toHaveCount(0);
+});
+
 test("selects a range with shift-click", async ({ page }) => {
   await load(page);
   await box(page, 0).click();
@@ -152,21 +248,98 @@ test("selects a range with shift-click", async ({ page }) => {
   await expect(page.locator("li input:checked")).toHaveCount(3);
 });
 
+test("skipped lines are excluded from tab focus and arrow navigation", async ({
+  page,
+}) => {
+  await load(page);
+  await box(page, 1).click();
+  await page.getByRole("button", { name: /^Skip/ }).click();
+  await expect(page.locator("li").nth(1)).toHaveAttribute("tabindex", "-1");
+  await page.locator("li").first().focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("li").nth(2)).toBeFocused();
+});
+
 test("skips and unskips the selected lines", async ({ page }) => {
   await load(page);
   await box(page, 0).click();
-  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.getByRole("button", { name: /^Skip/ }).click();
   await expect(next(page)).toContainText("Аллилу́иа.");
   await box(page, 0).click();
   await page.getByRole("button", { name: "Unskip" }).click();
   await expect(page.locator("li.skipped")).toHaveCount(0);
 });
 
-test("keeps skipped lines after a reload", async ({ page }) => {
+test("does not persist skipped lines after a reload", async ({ page }) => {
   await load(page);
   await box(page, 1).click();
-  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.getByRole("button", { name: /Skip/ }).click();
+  await expect(page.locator("li.skipped")).toHaveCount(1);
   await page.reload();
+  await page.getByLabel("Text").setInputFiles({
+    name: "t.html",
+    mimeType: "text/html",
+    buffer: Buffer.from("<p>Конда́к 1</p><p>Аллилу́иа.</p><p>Ами́нь.</p>"),
+  });
   await loadAudio(page);
-  await expect(page.locator("li.skipped")).toContainText("Аллилу́иа.");
+  await expect(page.locator("li.skipped")).toHaveCount(0);
+});
+
+test("Delete removes timings from all selected lines and one undo restores them", async ({
+  page,
+}) => {
+  await load(page);
+  await markAt(page, 1);
+  await markAt(page, 4);
+  await box(page, 0).click();
+  await box(page, 1).click({ modifiers: ["Shift"] });
+  await page.keyboard.press("Delete");
+  expect(await starts(page)).toEqual([]);
+  await page.keyboard.press("Control+KeyZ");
+  expect(await starts(page)).toEqual([1, 4]);
+});
+
+test("Ctrl+A selects every line", async ({ page }) => {
+  await load(page);
+  await page.locator("li").first().focus();
+  await page.keyboard.press("Control+A");
+  await expect(page.locator("li input:checked")).toHaveCount(3);
+});
+
+test("marking a focused line focuses the next line", async ({ page }) => {
+  await load(page);
+  const first = page.locator("li").nth(0);
+  const second = page.locator("li").nth(1);
+  await first.focus();
+  await page.locator("audio").evaluate((audio: HTMLAudioElement) => {
+    audio.currentTime = 1;
+  });
+  await page.keyboard.press("Space");
+  await expect(next(page)).toContainText("Аллилу́иа.");
+  await expect(second).toBeFocused();
+});
+
+test("actions are disabled until audio and text are loaded", async ({
+  page,
+}) => {
+  await open(page);
+  for (const id of [
+    "#export",
+    "#mark-start",
+    "#select",
+    "#skip",
+    "#unskip",
+    "#remove-timing",
+    "#undo",
+    "#redo",
+    "#play-pause",
+  ]) {
+    await expect(page.locator(id)).toBeDisabled();
+  }
+  await expect(page.locator("#selection-hint")).toHaveText(
+    "Загрузите аудио и текст",
+  );
+  await expect(page.locator("#next")).toHaveCount(0);
+  await expect(page.getByLabel("Text")).toBeEnabled();
+  await expect(page.getByLabel("Audio")).toBeEnabled();
 });

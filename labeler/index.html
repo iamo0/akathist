@@ -19,9 +19,50 @@
         top: 0;
         background: Canvas;
         padding: 0.5rem 0;
+        z-index: 1;
       }
       audio {
         width: 100%;
+      }
+      .file-actions,
+      .label-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+        margin-bottom: 0.5rem;
+      }
+      .action-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .action-group + .action-group {
+        border-left: 1px solid GrayText;
+        padding-left: 0.5rem;
+      }
+      .label-actions button span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1.2;
+      }
+      .label-actions small {
+        font-size: 0.7em;
+        opacity: 0.65;
+      }
+      #selection-hint {
+        margin: 0.25rem 0;
+        color: GrayText;
+        font-size: 0.85rem;
+      }
+      #selection-hint[hidden] {
+        display: none;
+      }
+      li:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
       }
       ol {
         list-style: none;
@@ -30,12 +71,19 @@
       li {
         cursor: pointer;
         display: grid;
-        grid-template-columns: auto 7rem 1fr;
+        grid-template-columns: auto 7rem 1fr auto;
         gap: 0.5rem;
         align-items: baseline;
         padding: 0.15rem 0.5rem;
         border-left: 0.4rem solid var(--tone);
         background: color-mix(in srgb, var(--tone) 9%, transparent);
+      }
+      li .timeline {
+        opacity: 0.6;
+        font-size: 0.8em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        text-align: right;
       }
       li button {
         font:
@@ -78,17 +126,51 @@
   </head>
   <body>
     <header>
-      <label>Text <input id="text" type="file" accept=".html,.txt" /></label>
-      <label>Audio <input id="audio" type="file" accept="audio/*" /></label>
-      <label>Import <input id="import" type="file" accept=".json" /></label>
-      <button id="export" type="button">Export</button>
-      <button id="skip" type="button">Skip</button>
-      <button id="unskip" type="button">Unskip</button>
+      <div class="file-actions">
+        <label>Text <input id="text" type="file" accept=".html,.txt" /></label>
+        <label>Audio <input id="audio" type="file" accept="audio/*" /></label>
+        <label>Import <input id="import" type="file" accept=".json" /></label>
+        <button id="export" type="button" disabled>Export</button>
+      </div>
+      <div class="label-actions">
+        <div class="action-group">
+          <button id="mark-start" type="button" disabled>
+            <span>Mark start <small>Space</small></span>
+          </button>
+          <button id="skip" type="button" disabled>
+            <span>Skip <small>—</small></span>
+          </button>
+          <button id="unskip" type="button" disabled>
+            <span>Unskip <small>—</small></span>
+          </button>
+          <button id="remove-timing" type="button" disabled>
+            <span>Remove timing <small>Delete</small></span>
+          </button>
+        </div>
+        <div class="action-group">
+          <button id="select" type="button" disabled>
+            <span>Select <small>S</small></span>
+          </button>
+          <button id="select-all" type="button" disabled>
+            <span>Select all <small>Ctrl+A</small></span>
+          </button>
+        </div>
+        <div class="action-group">
+          <button id="play-pause" type="button" disabled>
+            <span>Play / pause <small>P</small></span>
+          </button>
+        </div>
+        <div class="action-group">
+          <button id="undo" type="button" disabled>
+            <span>Undo <small>Ctrl+Z</small></span>
+          </button>
+          <button id="redo" type="button" disabled>
+            <span>Redo <small>Ctrl+Shift+Z</small></span>
+          </button>
+        </div>
+      </div>
+      <p id="selection-hint">Загрузите аудио и текст</p>
       <audio controls></audio>
-      <p>
-        Space: mark start. S: skip. P: play/pause. Ctrl+Z / Ctrl+Shift+Z: undo,
-        redo.
-      </p>
     </header>
     <ol></ol>
     <script type="module" src="./app.ts"></script>

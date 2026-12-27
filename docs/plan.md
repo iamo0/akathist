@@ -146,8 +146,9 @@ About 80% of the effort moves to data preparation:
 
 ## Needed from the owner
 
-| When                    | What                                                                                    |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| Before step 1 is closed | Confirm `docs/format.md` (ADR 0004) and the hash rule for matching fragments (ADR 0027) |
-| Before step 3 is closed | Text and audio of the hard fragment; agreement on `docs/boundaries.md`                  |
-| Before step 7           | A phone for the manual check                                                            |
+| When                    | What                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Before step 1 is closed | Confirm `docs/format.md` (ADR 0004) and the hash rule for matching fragments (ADR 0027)                                          |
+| Before step 3 is closed | Text and audio of the hard fragment; agreement on `docs/boundaries.md`                                                           |
+| Before step 7           | A phone for the manual check                                                                                                     |
+| After step 3            | Decide whether skipped fragments should be persisted in JSON; if so, define how they are identified when the source text changes |

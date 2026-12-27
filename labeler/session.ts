@@ -45,13 +45,15 @@ function startOf(mark: Mark): number {
   return timed(mark)[0]?.start ?? mark.start;
 }
 
-function restoreState(fragments: Fragment[], timings?: Timings) {
+function restoreState(
+  fragments: Fragment[],
+  timings: Timings | undefined,
+  skipped: readonly number[],
+) {
   const timeline = timings?.timeline ?? [];
-  let cursor = 0;
   const marks = timeline.flatMap((entry, index): Mark[] => {
     const fragment = findFragment(entry, fragments);
     if (fragment === undefined) return [];
-    cursor = fragments.indexOf(fragment) + 1;
     const { start, end, segment, words } = entry;
     const limit = timeline[index + 1]?.start ?? timings?.audio.durationSec;
     const mark: Mark = { fragment, start };
@@ -60,6 +62,19 @@ function restoreState(fragments: Fragment[], timings?: Timings) {
     if (words !== undefined) mark.words = words;
     return [mark];
   });
+  const marked = new Set(marks.map((mark) => fragments.indexOf(mark.fragment)));
+  const firstUnmarked = fragments.findIndex(
+    (_, index) => !marked.has(index) && !skipped.includes(index),
+  );
+  const lastPossible = fragments.findLastIndex(
+    (_, index) => !skipped.includes(index),
+  );
+  const cursor =
+    firstUnmarked >= 0
+      ? firstUnmarked
+      : lastPossible >= 0
+        ? lastPossible
+        : fragments.length;
   return { marks, cursor };
 }
 
@@ -75,7 +90,7 @@ export function createSession({
     while (excluded.includes(at)) at += 1;
     return at;
   };
-  const restored = restoreState(fragments, restore);
+  const restored = restoreState(fragments, restore, skipped);
   let state: State = {
     marks: restored.marks,
     cursor: advance(restored.cursor, skipped),
@@ -137,14 +152,27 @@ export function createSession({
     get skipped() {
       return state.skipped;
     },
+    get canUndo() {
+      return past.length > 0;
+    },
+    get canRedo() {
+      return future.length > 0;
+    },
+    focus(index: number) {
+      state = { ...state, cursor: advance(index, state.skipped) };
+    },
     setSkipped(indices: number[], skip: boolean) {
       const others = state.skipped.filter((index) => !indices.includes(index));
       const next = skip ? [...others, ...indices] : others;
+      const origin =
+        !skip && state.cursor >= fragments.length
+          ? (indices[0] ?? 0)
+          : state.cursor;
       apply({
         marks: state.marks.filter(
           (other) => !next.includes(fragments.indexOf(other.fragment)),
         ),
-        cursor: advance(state.cursor, next),
+        cursor: advance(origin, next),
         skipped: next,
       });
     },
@@ -208,6 +236,15 @@ export function createSession({
     },
     remove(index: number) {
       apply({ ...state, marks: state.marks.toSpliced(index, 1) });
+    },
+    removeFragments(indices: number[]) {
+      const selected = new Set(indices);
+      const marks = state.marks.filter(
+        (mark) => !selected.has(fragments.indexOf(mark.fragment)),
+      );
+      if (marks.length !== state.marks.length) {
+        apply({ ...state, marks });
+      }
     },
     setSegment(index: number, segment: NonNullable<Entry["segment"]>) {
       change(index, { segment });
