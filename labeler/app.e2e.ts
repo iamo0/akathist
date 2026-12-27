@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 import { expect, type Page, test } from "@playwright/test";
 
@@ -43,6 +43,7 @@ async function load(page: Page) {
   });
   await loadAudio(page);
   await expect(page.locator("li")).toHaveCount(3);
+  await expect(page.getByRole("button", { name: "Mark start" })).toBeEnabled();
 }
 
 async function markAt(page: Page, time: number) {
@@ -342,4 +343,111 @@ test("actions are disabled until audio and text are loaded", async ({
   await expect(page.locator("#next")).toHaveCount(0);
   await expect(page.getByLabel("Text")).toBeEnabled();
   await expect(page.getByLabel("Audio")).toBeEnabled();
+});
+
+test("warns before leaving with unexported changes", async ({ page }) => {
+  const warns = () =>
+    page.evaluate(
+      () =>
+        !window.dispatchEvent(new Event("beforeunload", { cancelable: true })),
+    );
+  await load(page);
+  expect(await warns()).toBe(false);
+  await markAt(page, 1);
+  expect(await warns()).toBe(true);
+  await exported(page);
+  expect(await warns()).toBe(false);
+  await markAt(page, 4);
+  expect(await warns()).toBe(true);
+});
+
+test("X skips the selected lines, or the focused one", async ({ page }) => {
+  await load(page);
+  await page.keyboard.press("KeyX");
+  await expect(page.locator("li.skipped")).toContainText("Конда́к 1");
+  await box(page, 1).click();
+  await box(page, 2).click();
+  await page.keyboard.press("KeyX");
+  await expect(page.locator("li.skipped")).toHaveCount(3);
+});
+
+test("Z unskips the selected lines", async ({ page }) => {
+  await load(page);
+  await page.keyboard.press("KeyX");
+  await expect(page.locator("li.skipped")).toHaveCount(1);
+  await box(page, 0).click();
+  await page.keyboard.press("KeyZ");
+  await expect(page.locator("li.skipped")).toHaveCount(0);
+});
+
+test("asks before choosing another file when there are unexported changes", async ({
+  page,
+}) => {
+  await load(page);
+  await markAt(page, 1);
+  const messages: string[] = [];
+  page.on("dialog", (dialog) => {
+    messages.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page.getByLabel("Audio").click();
+  await page.getByLabel("Text").click();
+  expect(messages).toHaveLength(2);
+});
+
+async function chooseAudio(page: Page, path: string, durationSec: number) {
+  if (!existsSync(path)) writeFileSync(path, generateAudio({ durationSec }));
+  await page.getByLabel("Audio").setInputFiles(path);
+}
+
+test("ignores choosing the same audio file again", async ({
+  page,
+}, testInfo) => {
+  await load(page);
+  const path = testInfo.outputPath("same.wav");
+  await chooseAudio(page, path, 10);
+  await expect(page.getByRole("button", { name: "Mark start" })).toBeEnabled();
+  await markAt(page, 1);
+  const source = await page.locator("audio").getAttribute("src");
+  await chooseAudio(page, path, 10);
+  await expect(page.locator("audio")).toHaveAttribute("src", source ?? "");
+  expect(await starts(page)).toEqual([1]);
+});
+
+test("drops the timings when a different audio file is chosen", async ({
+  page,
+}, testInfo) => {
+  await load(page);
+  await markAt(page, 1);
+  await chooseAudio(page, testInfo.outputPath("other.wav"), 8);
+  await expect(page.locator("li .timeline").first()).toBeEmpty();
+});
+
+test("clicking a skipped line does not make it active", async ({ page }) => {
+  await load(page);
+  await page.keyboard.press("KeyX");
+  await page.locator("li").first().hover();
+  await page.mouse.down();
+  await expect(next(page)).toContainText("Аллилу́иа.");
+  await page.mouse.up();
+  await expect(next(page)).toContainText("Аллилу́иа.");
+});
+
+test("shows a focus ring on a clicked line", async ({ page }) => {
+  await load(page);
+  await page.locator("li").nth(1).click();
+  await expect(page.locator("li").nth(1)).toBeFocused();
+  await expect(page.locator("li").nth(1)).toHaveCSS("outline-style", "solid");
+});
+
+test("draws large line checkboxes in the line color", async ({ page }) => {
+  await load(page);
+  await expect(box(page, 0)).toHaveCSS("accent-color", "rgb(47, 111, 219)");
+  const checkbox = await box(page, 0).boundingBox();
+  const text = await page.locator("li span").first().boundingBox();
+  expect(checkbox?.height).toBeCloseTo(19.5, 0);
+  expect((checkbox?.y ?? 0) + (checkbox?.height ?? 0) / 2).toBeCloseTo(
+    (text?.y ?? 0) + (text?.height ?? 0) / 2,
+    0,
+  );
 });

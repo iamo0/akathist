@@ -59,3 +59,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0029 | The rough pass marks fragment starts only                            | Accepted           |
 | 0030 | Syllable-based draft of word positions is deferred                   | Deferred           |
 | 0031 | Skipped lines are labeler state, not part of the timings             | Accepted           |
+| 0032 | The labeler keeps no local state between reloads                     | Accepted           |

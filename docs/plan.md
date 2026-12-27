@@ -95,8 +95,9 @@ Step 0 has three parts, done in this order.
 ### [ ] Step 3. Labeler shell
 
 - One HTML page: load audio and text, keys, rough pass (mark line starts), precise pass (looped line, slowed playback,
-  per-word boundaries), simple waveform without zoom, autosave, JSON import/export.
-- Browser tests: a keystroke scenario on synthetic audio yields the expected JSON; reload restores the work.
+  per-word boundaries), simple waveform without zoom, JSON import/export
+  (no autosave, [ADR 0032](adr/0032-labeler-keeps-no-local-state.md)).
+- Browser tests: a keystroke scenario on synthetic audio yields the expected JSON; reload starts a fresh session.
 - Needs from the owner: text and audio of the hard fragment (2-3 minutes) and agreement on `docs/boundaries.md`.
   Labeling the golden set then runs in parallel with the next steps.
 - Done when: the owner can load the real fragment and work in the tool.

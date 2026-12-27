@@ -60,7 +60,7 @@
       #selection-hint[hidden] {
         display: none;
       }
-      li:focus-visible {
+      li:focus {
         outline: 2px solid Highlight;
         outline-offset: 2px;
       }
@@ -69,6 +69,7 @@
         padding: 0;
       }
       li {
+        --box: 1.22rem;
         cursor: pointer;
         display: grid;
         grid-template-columns: auto 7rem 1fr auto;
@@ -115,8 +116,19 @@
       li[data-color="5"] {
         --tone: #00838f;
       }
+      li input[type="checkbox"] {
+        width: var(--box);
+        height: var(--box);
+        font: inherit;
+        align-self: start;
+        margin: calc((1lh - var(--box)) / 2) 0 0;
+        accent-color: var(--tone);
+      }
       li.skipped {
         opacity: 0.45;
+      }
+      li[aria-current="true"] button {
+        color: HighlightText;
       }
       li[aria-current="true"] {
         background: Highlight;
@@ -138,10 +150,10 @@
             <span>Mark start <small>Space</small></span>
           </button>
           <button id="skip" type="button" disabled>
-            <span>Skip <small>—</small></span>
+            <span>Skip <small>X</small></span>
           </button>
           <button id="unskip" type="button" disabled>
-            <span>Unskip <small>—</small></span>
+            <span>Unskip <small>Z</small></span>
           </button>
           <button id="remove-timing" type="button" disabled>
             <span>Remove timing <small>Delete</small></span>

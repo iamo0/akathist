@@ -19,6 +19,8 @@ let skipped: number[] = [];
 let selected = new Set<number>();
 let anchor = 0;
 let audioName = "";
+let kept = "[]";
+let audioKey = "";
 
 function read(source: string) {
   if (!source.includes("<")) {
@@ -38,15 +40,18 @@ function timeline() {
   return (session?.export() ?? saved)?.timeline ?? [];
 }
 
-function hasTiming(index: number) {
-  const fragment = fragments()[index];
-  return (
-    fragment !== undefined &&
-    timeline().some(
-      (entry) =>
-        entry.hash === fragment.hash &&
-        entry.occurrence === fragment.occurrence,
-    )
+function snapshot() {
+  return JSON.stringify(timeline());
+}
+
+function timedIndices() {
+  const keys = new Set(
+    timeline().map((entry) => `${entry.hash}:${entry.occurrence}`),
+  );
+  return new Set(
+    fragments().flatMap((fragment, index) =>
+      keys.has(`${fragment.hash}:${fragment.occurrence}`) ? [index] : [],
+    ),
   );
 }
 
@@ -55,7 +60,8 @@ function updateControls() {
   const indices = [...selected];
   const anyUnskipped = indices.some((index) => !skipped.includes(index));
   const anySkipped = indices.some((index) => skipped.includes(index));
-  const anyTimed = indices.some(hasTiming);
+  const timed = timedIndices();
+  const anyTimed = indices.some((index) => timed.has(index));
   find("#export", HTMLButtonElement).disabled = !active;
   find("#skip", HTMLButtonElement).disabled = !active || !anyUnskipped;
   find("#unskip", HTMLButtonElement).disabled = !active || !anySkipped;
@@ -188,7 +194,11 @@ function render() {
         : "";
 
       item.append(box, label, text, interval);
+      item.addEventListener("mousedown", (event) => {
+        if (skipped.includes(index)) event.preventDefault();
+      });
       item.addEventListener("focus", () => {
+        if (skipped.includes(index)) return;
         session?.focus(index);
         list.querySelectorAll("li").forEach((row, at) => {
           row.setAttribute("aria-current", String(at === index));
@@ -196,6 +206,7 @@ function render() {
         updateControls();
       });
       item.addEventListener("click", () => {
+        if (skipped.includes(index)) return;
         session?.returnTo(index);
         update();
         focusRow(index);
@@ -270,9 +281,9 @@ function removeTiming() {
   update();
 }
 
-function skipSelected(skip: boolean) {
-  if (!session || selected.size === 0) return;
-  session.setSkipped([...selected], skip);
+function skipSelected(skip: boolean, indices = [...selected]) {
+  if (!session || indices.length === 0) return;
+  session.setSkipped(indices, skip);
   selected.clear();
   update();
   focusRow(session.cursor, true);
@@ -283,6 +294,7 @@ onFile("#text", async (file) => {
   saved = undefined;
   session = undefined;
   skipped = [];
+  kept = "[]";
   selected.clear();
   if (audioName && Number.isFinite(player.duration)) start(audioName);
   else {
@@ -292,10 +304,17 @@ onFile("#text", async (file) => {
 });
 
 onFile("#audio", (file) => {
+  const key = JSON.stringify([file.name, file.size, file.lastModified]);
+  if (key === audioKey) return;
+  if (audioKey) {
+    saved = undefined;
+    kept = "[]";
+  }
+  audioKey = key;
   audioName = file.name;
   session = undefined;
   player.src = URL.createObjectURL(file);
-  updateControls();
+  render();
 });
 
 onFile("#import", async (file) => {
@@ -303,6 +322,7 @@ onFile("#import", async (file) => {
   session = undefined;
   if (audioName && Number.isFinite(player.duration)) start(audioName);
   else updateControls();
+  kept = snapshot();
 });
 
 player.addEventListener("loadedmetadata", () => {
@@ -319,6 +339,7 @@ find("#export", HTMLButtonElement).addEventListener("click", () => {
   link.download = `${audioName}.json`;
   link.click();
   URL.revokeObjectURL(link.href);
+  kept = snapshot();
 });
 
 find("#skip", HTMLButtonElement).addEventListener("click", () =>
@@ -339,6 +360,19 @@ find("#select-all", HTMLButtonElement).addEventListener("click", selectAll);
 find("#play-pause", HTMLButtonElement).addEventListener("click", () => {
   if (player.paused) void player.play();
   else player.pause();
+});
+
+for (const id of ["#audio", "#text"]) {
+  find(id, HTMLInputElement).addEventListener("click", (event) => {
+    if (snapshot() === kept) return;
+    if (!window.confirm("Unexported timings will be lost. Choose a file?")) {
+      event.preventDefault();
+    }
+  });
+}
+
+window.addEventListener("beforeunload", (event) => {
+  if (snapshot() !== kept) event.preventDefault();
 });
 
 window.addEventListener("keydown", (event) => {
@@ -378,6 +412,15 @@ window.addEventListener("keydown", (event) => {
   } else if (event.code === "KeyS") {
     event.preventDefault();
     selectActive();
+  } else if (event.code === "KeyX") {
+    event.preventDefault();
+    const rows = [...list.children];
+    const focused = rows.indexOf(document.activeElement ?? list);
+    const fallback = focused < 0 ? [] : [focused];
+    skipSelected(true, selected.size > 0 ? [...selected] : fallback);
+  } else if (event.code === "KeyZ") {
+    event.preventDefault();
+    skipSelected(false);
   } else if (event.code === "KeyP") {
     event.preventDefault();
     if (player.paused) void player.play();
