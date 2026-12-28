@@ -454,3 +454,17 @@ test("draws large line checkboxes in the line color", async ({ page }) => {
     0,
   );
 });
+
+test("Delete removes the timing of the focused line when nothing is selected", async ({
+  page,
+}) => {
+  await load(page);
+  await markAt(page, 1);
+  await page.locator("li").first().focus();
+  await page.keyboard.press("Delete");
+  expect(await starts(page)).toEqual([]);
+  await page.keyboard.press("Control+KeyZ");
+  await page.locator("li").first().focus();
+  await page.getByRole("button", { name: "Remove timing" }).first().click();
+  expect(await starts(page)).toEqual([]);
+});

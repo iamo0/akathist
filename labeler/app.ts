@@ -71,20 +71,17 @@ function timedIndices() {
 
 function updateControls() {
   const active = Boolean(session);
-  list
-    .querySelectorAll<HTMLButtonElement>(".open-precise")
-    .forEach((button) => {
-      button.disabled = !active || preciseActive;
-    });
   const indices = [...selected];
   const anyUnskipped = indices.some((index) => !skipped.includes(index));
   const anySkipped = indices.some((index) => skipped.includes(index));
   const timed = timedIndices();
-  const anyTimed = indices.some((index) => timed.has(index));
+  const anyTimed = removalTargets().some((index) => timed.has(index));
   find("#rough-controls", HTMLElement).setAttribute(
     "aria-disabled",
     String(preciseActive),
   );
+  find("#open-precise", HTMLButtonElement).disabled =
+    !active || preciseActive || !timed.has(session?.cursor ?? -1);
   find("#export", HTMLButtonElement).disabled = !active || preciseActive;
   find("#skip", HTMLButtonElement).disabled =
     !active || preciseActive || !anyUnskipped;
@@ -222,18 +219,7 @@ function render() {
         ? `${formatTime(timing.start)}\u00a0–\u00a0${formatTime(timing.end)}`
         : "";
 
-      const openPrecise = document.createElement("button");
-      openPrecise.type = "button";
-      openPrecise.className = "open-precise";
-      openPrecise.textContent = "Precise ↵";
-      openPrecise.disabled = !session || preciseActive;
-      openPrecise.setAttribute("aria-label", `Precise line ${index + 1}`);
-      openPrecise.addEventListener("click", (event) => {
-        event.stopPropagation();
-        precise.open(fragment, item);
-      });
-
-      item.append(box, label, text, interval, openPrecise);
+      item.append(box, label, text, interval);
       item.addEventListener("mousedown", (event) => {
         if (skipped.includes(index)) event.preventDefault();
       });
@@ -320,11 +306,21 @@ function redo() {
   if (session) focusRow(session.cursor);
 }
 
+function removalTargets(): number[] {
+  if (selected.size > 0) return [...selected];
+  return session ? [session.cursor] : [];
+}
+
 function removeTiming() {
-  if (!session || selected.size === 0) return;
-  session.removeFragments([...selected]);
+  const timed = timedIndices();
+  const targets = removalTargets().filter((index) => timed.has(index));
+  if (!session || targets.length === 0) return;
+  const [first] = targets;
+  const single = selected.size === 0;
+  session.removeFragments(targets);
   selected.clear();
   update();
+  if (single && first !== undefined) focusRow(first);
 }
 
 function skipSelected(skip: boolean, indices = [...selected]) {
@@ -363,7 +359,6 @@ onFile("#audio", (file) => {
   const source = URL.createObjectURL(file);
   player.src = source;
   precise.close();
-  precise.setSource(source);
   void precise.load(file);
   render();
 });
@@ -426,6 +421,13 @@ window.addEventListener("beforeunload", (event) => {
   if (snapshot() !== kept) event.preventDefault();
 });
 
+find("#open-precise", HTMLButtonElement).addEventListener("click", () => {
+  const at = session?.cursor ?? -1;
+  const fragment = fragments()[at];
+  const row = list.children.item(at);
+  if (fragment && row instanceof HTMLElement) precise.open(fragment, row);
+});
+
 window.addEventListener("keydown", (event) => {
   const target = event.target;
   if (
@@ -438,6 +440,9 @@ window.addEventListener("keydown", (event) => {
 
   if (precise.handle(event)) return;
   if (preciseActive) {
+    const inPanel =
+      target instanceof Element && target.closest("#precise") !== null;
+    if (event.code === "Tab" || (event.code === "Enter" && inPanel)) return;
     event.preventDefault();
     return;
   }
@@ -457,7 +462,6 @@ window.addEventListener("keydown", (event) => {
   }
   if (!session) return;
   if (event.code === "Delete" || event.code === "Backspace") {
-    if (selected.size === 0) return;
     event.preventDefault();
     removeTiming();
     return;

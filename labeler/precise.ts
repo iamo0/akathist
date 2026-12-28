@@ -28,15 +28,24 @@ export function createPrecise({
   const words = find("#words", HTMLElement);
   const canvas = find("canvas", HTMLCanvasElement);
   const speed = find("#speed", HTMLSelectElement);
-  const segment = find("#segment", HTMLSelectElement);
+  const segment = find("#segment", HTMLFieldSetElement);
+  const radios = [...segment.querySelectorAll("input")];
   let fragment: Fragment | undefined;
   let rowIndex = -1;
   let word = 0;
   let pending: number | undefined;
   let span = { start: 0, end: 0 };
   let samples: Float32Array | undefined;
+  let ready = Promise.resolve();
+  let shape: { min: number; max: number }[] = [];
+  let shown: Entry | undefined;
+  let edits = 0;
+  let undone = 0;
   let rate = 1;
-  let source = "";
+  const hz = 44_100;
+  const time = find("#time", HTMLElement);
+  const length = () => span.end - span.start;
+  const now = () => span.start + player.currentTime;
 
   const index = () =>
     session()
@@ -51,37 +60,120 @@ export function createPrecise({
     return at < 0 ? undefined : session()?.export().timeline[at];
   };
 
-  function draw(current: Entry) {
+  function draw() {
     const context = canvas.getContext("2d");
-    const times = (current.words ?? []).flatMap((item) =>
-      item ? [item.start, item.end] : [],
-    );
-    canvas.dataset["boundaries"] = times.join(",");
-    canvas.dataset["range"] = `${span.start},${span.end}`;
-    if (!context) return;
+    if (!context || !shown) return;
     const { width, height } = canvas;
+    const x = (at: number) => ((at - span.start) / length()) * width;
+    const items = shown.words ?? [];
+    const times = items.flatMap((item) => (item ? [item.start, item.end] : []));
+    const chosen = items[word];
+    const step = length() > 30 ? 5 : length() > 12 ? 2 : 1;
+    const ticks: number[] = [];
     context.clearRect(0, 0, width, height);
+    if (chosen) {
+      context.fillStyle = "#2f6fdb55";
+      const left = x(chosen.start);
+      context.fillRect(left, 0, x(chosen.end) - left, height);
+    }
     context.fillStyle = "#808890";
-    if (samples && player.duration > 0) {
-      const perSecond = samples.length / player.duration;
-      const from = Math.floor(span.start * perSecond);
-      const to = Math.ceil(span.end * perSecond);
-      const part = samples.subarray(from, to);
-      peaks(part, width).forEach(({ min, max }, x) => {
-        const top = ((1 - max) * height) / 2;
-        context.fillRect(x, top, 1, Math.max(1, ((max - min) * height) / 2));
-      });
+    shape.forEach(({ min, max }, at) => {
+      const top = ((1 - max) * (height - 20)) / 2;
+      const size = ((max - min) * (height - 20)) / 2;
+      context.fillRect(at, top, 1, Math.max(1, size));
+    });
+    context.font = "12px system-ui";
+    for (let tenth = 0; tenth <= length() * 10 + 0.001; tenth += 1) {
+      const left = x(span.start + tenth / 10);
+      const major = tenth % (step * 10) === 0;
+      context.fillRect(left, height - (major ? 20 : 14), 1, major ? 8 : 3);
+      if (!major) continue;
+      ticks.push(tenth / 10);
+      context.fillText(String(tenth / 10), Math.min(left, width - 14), height);
     }
     context.fillStyle = "#c2375a";
-    for (const time of times) {
-      context.fillRect(
-        ((time - span.start) / (span.end - span.start)) * width,
-        0,
-        2,
-        height,
-      );
-    }
+    for (const at of times) context.fillRect(x(at), 0, 2, height - 20);
+    context.fillStyle = "#1f8a4c";
+    context.fillRect(x(now()), 0, 2, height);
+    canvas.dataset["boundaries"] = times.join(",");
+    canvas.dataset["range"] = `${span.start},${span.end}`;
+    canvas.dataset["highlight"] = chosen ? `${chosen.start},${chosen.end}` : "";
+    canvas.dataset["ticks"] = ticks.join(",");
+    canvas.dataset["playhead"] = player.currentTime.toFixed(2);
+    time.textContent = `${player.currentTime.toFixed(2)} / ${length().toFixed(2)}`;
   }
+
+  function wav(part: Float32Array): Blob {
+    const view = new DataView(new ArrayBuffer(44 + part.length * 2));
+    const text = (at: number, value: string) => {
+      [...value].forEach((char, i) => {
+        view.setUint8(at + i, char.charCodeAt(0));
+      });
+    };
+    text(0, "RIFF");
+    view.setUint32(4, 36 + part.length * 2, true);
+    text(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, hz, true);
+    view.setUint32(28, hz * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    text(36, "data");
+    view.setUint32(40, part.length * 2, true);
+    part.forEach((sample, i) => {
+      const clipped = Math.max(-1, Math.min(1, sample));
+      view.setInt16(44 + i * 2, clipped * 32_767, true);
+    });
+    return new Blob([view.buffer], { type: "audio/wav" });
+  }
+
+  async function slice() {
+    await ready;
+    if (!fragment || !samples) return;
+    const part = samples.subarray(
+      Math.round(span.start * hz),
+      Math.round(span.end * hz),
+    );
+    shape = peaks(part, canvas.width);
+    URL.revokeObjectURL(player.src);
+    player.src = URL.createObjectURL(wav(part));
+    player.loop = true;
+    player.playbackRate = rate;
+  }
+
+  function edit(change: () => void) {
+    const before = JSON.stringify(entry());
+    change();
+    if (JSON.stringify(entry()) === before) return;
+    edits += 1;
+    undone = 0;
+    changed();
+  }
+
+  function undo() {
+    if (edits === 0) return;
+    edits -= 1;
+    undone += 1;
+    session()?.undo();
+    changed();
+  }
+
+  function redo() {
+    if (undone === 0) return;
+    undone -= 1;
+    edits += 1;
+    session()?.redo();
+    changed();
+  }
+
+  const remove = () => {
+    edit(() => session()?.clearWord(index(), word));
+  };
+  const dispute = () => {
+    edit(() => session()?.toggleDisputed(index(), word));
+  };
 
   function attach() {
     const row = document.querySelectorAll("ol > li").item(rowIndex);
@@ -100,6 +192,8 @@ export function createPrecise({
     panel.remove();
     roughPlayer.controls = true;
     modeChanged(false);
+    const row = document.querySelectorAll("ol > li").item(rowIndex);
+    if (row instanceof HTMLElement) row.focus();
   }
 
   function refresh() {
@@ -110,30 +204,59 @@ export function createPrecise({
     }
     attach();
     const { text, tokens } = fragment;
-    words.replaceChildren(
-      ...tokens.map((token, at) => {
-        const button = document.createElement("button");
-        const timed = current.words?.[at];
-        button.type = "button";
-        button.textContent = text.slice(token.startIndex, token.endIndex);
-        button.ariaPressed = String(at === word);
-        button.classList.toggle("timed", Boolean(timed));
-        button.classList.toggle("untimed", !timed);
-        button.classList.toggle("disputed", timed?.disputed === true);
-        button.dataset["timing"] = timed ? "set" : "unset";
-        button.title = timed ? "Timing set" : "No timing";
-        button.addEventListener("click", () => {
-          word = at;
-          pending = undefined;
-          if (timed) player.currentTime = timed.start;
-          button.blur();
-          refresh();
-        });
-        return button;
-      }),
-    );
-    segment.value = current.segment ?? "";
-    draw(current);
+    if (words.childElementCount === 0) {
+      words.replaceChildren(
+        ...tokens.map((token, at) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.tabIndex = 0;
+          button.textContent = text.slice(token.startIndex, token.endIndex);
+          button.addEventListener("focus", () => {
+            select(at);
+          });
+          button.addEventListener("click", () => {
+            button.focus();
+            select(at);
+          });
+          button.addEventListener("keydown", (event) => {
+            const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+            if (step === undefined) return;
+            event.preventDefault();
+            event.stopPropagation();
+            focusWord(at + step);
+          });
+          return button;
+        }),
+      );
+    }
+    words.querySelectorAll("button").forEach((button, at) => {
+      const timed = current.words?.[at];
+      button.ariaPressed = String(at === word);
+      button.classList.toggle("timed", Boolean(timed));
+      button.classList.toggle("untimed", !timed);
+      button.classList.toggle("disputed", timed?.disputed === true);
+      button.dataset["timing"] = timed ? "set" : "unset";
+      button.title = timed ? "Timing set" : "No timing";
+    });
+    find("#word-undo", HTMLButtonElement).disabled = edits === 0;
+    find("#word-redo", HTMLButtonElement).disabled = undone === 0;
+    for (const radio of radios) {
+      radio.checked = radio.value === (current.segment ?? "reading");
+    }
+    shown = current;
+    draw();
+  }
+
+  function focusWord(at: number) {
+    words.querySelectorAll("button").item(at)?.focus();
+  }
+
+  function select(at: number) {
+    word = at;
+    pending = undefined;
+    const timed = shown?.words?.[at];
+    if (timed) player.currentTime = timed.start - span.start;
+    refresh();
   }
 
   function open(next: Fragment, row: HTMLElement) {
@@ -148,39 +271,42 @@ export function createPrecise({
     span = { start: current.start, end: current.end };
     word = 0;
     pending = undefined;
+    edits = 0;
+    undone = 0;
+    shape = [];
     roughPlayer.pause();
     roughPlayer.controls = false;
-    player.pause();
-    if (source && player.src !== source) player.src = source;
-    player.playbackRate = rate;
     panel.hidden = false;
     modeChanged(true);
-    player.currentTime = span.start;
+    void slice();
+    words.replaceChildren();
     refresh();
+    focusWord(0);
   }
 
   function setEnd() {
     const current = entry();
     if (!current) return;
-    const to = Math.min(Math.max(player.currentTime, span.start), span.end);
+    const to = Math.min(now(), span.end);
     const from =
       pending ??
       current.words?.[word]?.start ??
       current.words?.slice(0, word).findLast((item) => item !== null)?.end ??
       span.start;
-    session()?.setWord(index(), word, from, to);
+    const at = word;
     pending = undefined;
     word = Math.min(word + 1, (fragment?.tokens.length ?? 1) - 1);
-    changed();
+    edit(() => session()?.setWord(index(), at, from, to));
+    refresh();
+    focusWord(word);
   }
 
   function setStart() {
-    const at = Math.min(Math.max(player.currentTime, span.start), span.end);
-    pending = at;
+    pending = Math.min(now(), span.end);
     const timed = entry()?.words?.[word];
     if (timed) {
-      session()?.setWord(index(), word, pending, timed.end);
-      changed();
+      const from = pending;
+      edit(() => session()?.setWord(index(), word, from, timed.end));
     }
   }
 
@@ -189,47 +315,58 @@ export function createPrecise({
     else player.pause();
   }
 
+  function nudge(seconds: number) {
+    const next = player.currentTime + seconds;
+    player.currentTime = Math.min(Math.max(next, 0), length() - 0.001);
+  }
+
+  find("#word-undo", HTMLButtonElement).addEventListener("click", undo);
+  find("#word-redo", HTMLButtonElement).addEventListener("click", redo);
+
   speed.addEventListener("change", () => {
     rate = Number(speed.value);
     player.playbackRate = rate;
     speed.blur();
   });
-  segment.addEventListener("change", () => {
-    const value = segment.value;
+  segment.addEventListener("change", (event) => {
+    const radio = event.target;
+    if (!(radio instanceof HTMLInputElement)) return;
+    const { value } = radio;
     if (
       value === "reading" ||
       value === "chanting" ||
       value === "chanting-reverb"
     ) {
-      session()?.setSegment(index(), value);
-      changed();
+      edit(() => session()?.setSegment(index(), value));
     }
-    segment.blur();
+    radio.blur();
   });
-  canvas.addEventListener("click", (event) => {
+  panel.addEventListener("click", (event) => {
+    event.stopPropagation();
+  });
+  const seek = (event: PointerEvent) => {
     const ratio = Math.min(Math.max(event.offsetX / canvas.clientWidth, 0), 1);
-    player.currentTime = span.start + ratio * (span.end - span.start);
+    player.currentTime = ratio * length();
+  };
+  canvas.addEventListener("pointerdown", (event) => {
+    canvas.setPointerCapture(event.pointerId);
+    seek(event);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.buttons === 1) seek(event);
   });
   find("#word-start", HTMLButtonElement).addEventListener("click", setStart);
   find("#word-end", HTMLButtonElement).addEventListener("click", setEnd);
-  find("#word-disputed", HTMLButtonElement).addEventListener("click", () => {
-    session()?.toggleDisputed(index(), word);
-    changed();
-  });
+  find("#word-disputed", HTMLButtonElement).addEventListener("click", dispute);
+  find("#word-remove", HTMLButtonElement).addEventListener("click", remove);
   find("#word-play", HTMLButtonElement).addEventListener("click", togglePlay);
   find("#close", HTMLButtonElement).addEventListener("click", close);
 
-  player.addEventListener("timeupdate", () => {
-    if (fragment && player.currentTime >= span.end - 0.015) {
-      player.currentTime = span.start;
-    }
-  });
-  player.addEventListener("seeking", () => {
-    if (!fragment) return;
-    if (player.currentTime < span.start || player.currentTime >= span.end) {
-      player.currentTime = span.start;
-    }
-  });
+  const frame = () => {
+    if (fragment) draw();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 
   return {
     open,
@@ -237,34 +374,45 @@ export function createPrecise({
     refresh() {
       if (fragment) refresh();
     },
-    setSource(value: string) {
-      source = value;
-      player.src = value;
-    },
     async load(file: File) {
       samples = undefined;
-      const audio = new OfflineAudioContext(1, 1, 16_000);
-      const buffer = await audio.decodeAudioData(await file.arrayBuffer());
-      samples = buffer.getChannelData(0);
-      if (fragment) refresh();
+      const decode = async () => {
+        const audio = new OfflineAudioContext(1, 1, hz);
+        const buffer = await audio.decodeAudioData(await file.arrayBuffer());
+        samples = buffer.getChannelData(0);
+      };
+      ready = decode();
+      await ready;
     },
     handle(event: KeyboardEvent): boolean {
-      if (!fragment || event.ctrlKey || event.metaKey) return false;
+      if (!fragment) return false;
       if (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLSelectElement
       )
         return false;
+      if (event.ctrlKey || event.metaKey) {
+        if (event.code !== "KeyZ") return false;
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return true;
+      }
       const actions: Record<string, () => void> = {
         BracketLeft: setStart,
         BracketRight: setEnd,
-        KeyD: () => {
-          session()?.toggleDisputed(index(), word);
-          changed();
-        },
+        KeyD: dispute,
+        Delete: remove,
+        Backspace: remove,
         Space: togglePlay,
         KeyP: togglePlay,
         Escape: close,
+        ArrowLeft: () => {
+          nudge(event.shiftKey ? -1 : -0.1);
+        },
+        ArrowRight: () => {
+          nudge(event.shiftKey ? 1 : 0.1);
+        },
       };
       const action = actions[event.code];
       if (!action) return false;
