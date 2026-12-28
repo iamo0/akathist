@@ -134,6 +134,25 @@
         background: Highlight;
         color: HighlightText;
       }
+      canvas {
+        width: 100%;
+        height: 80px;
+        display: block;
+      }
+      #words button {
+        font: inherit;
+        margin: 0 0.25rem 0.25rem 0;
+      }
+      #words .timed {
+        text-decoration: underline;
+      }
+      #words .disputed {
+        text-decoration-style: wavy;
+      }
+      #words [aria-pressed="true"] {
+        background: Highlight;
+        color: HighlightText;
+      }
     </style>
   </head>
   <body>
@@ -181,6 +200,32 @@
           </button>
         </div>
       </div>
+      <section id="precise" hidden>
+        <div id="words"></div>
+        <canvas width="800" height="80"></canvas>
+        <label
+          >Speed
+          <select id="speed">
+            <option value="1">1</option>
+            <option value="0.75">0.75</option>
+            <option value="0.5">0.5</option>
+          </select></label
+        >
+        <label
+          >Segment
+          <select id="segment">
+            <option value="">—</option>
+            <option value="reading">reading</option>
+            <option value="chanting">chanting</option>
+            <option value="chanting-reverb">chanting-reverb</option>
+          </select></label
+        >
+        <button id="close" type="button">Close</button>
+        <small
+          >Enter: open. [ ]: word start, end. D: disputed. Space: play. Esc:
+          close.</small
+        >
+      </section>
       <p id="selection-hint">Загрузите аудио и текст</p>
       <audio controls></audio>
     </header>

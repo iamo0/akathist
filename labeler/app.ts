@@ -1,6 +1,7 @@
 import { identifyFragments } from "../core/fragments";
 import { readBlocks } from "../core/page";
 import { parseTimings, serializeTimings, type Timings } from "../core/timings";
+import { createPrecise } from "./precise";
 import { createSession } from "./session";
 
 function find<T extends Element>(selector: string, type: new () => T): T {
@@ -21,6 +22,12 @@ let anchor = 0;
 let audioName = "";
 let kept = "[]";
 let audioKey = "";
+
+const precise = createPrecise({
+  player,
+  session: () => session,
+  changed: () => update(),
+});
 
 function read(source: string) {
   if (!source.includes("<")) {
@@ -212,6 +219,11 @@ function render() {
         focusRow(index);
       });
       item.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && event.target === item) {
+          event.preventDefault();
+          precise.open(fragment);
+          item.blur();
+        }
         if (event.key === "ArrowDown") {
           event.preventDefault();
           focusRow(index + 1, true, 1);
@@ -230,6 +242,7 @@ function render() {
 function update() {
   skipped = [...(session?.skipped ?? skipped)];
   render();
+  precise.refresh();
 }
 
 function start(src: string) {
@@ -291,6 +304,7 @@ function skipSelected(skip: boolean, indices = [...selected]) {
 
 onFile("#text", async (file) => {
   markup = await file.text();
+  precise.close();
   saved = undefined;
   session = undefined;
   skipped = [];
@@ -314,6 +328,8 @@ onFile("#audio", (file) => {
   audioName = file.name;
   session = undefined;
   player.src = URL.createObjectURL(file);
+  precise.close();
+  void precise.load(file);
   render();
 });
 
@@ -384,6 +400,8 @@ window.addEventListener("keydown", (event) => {
     (target instanceof HTMLElement && target.isContentEditable)
   )
     return;
+
+  if (precise.handle(event)) return;
 
   const command = event.ctrlKey || event.metaKey;
   if (command && event.code === "KeyA") {
