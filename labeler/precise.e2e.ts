@@ -17,12 +17,20 @@ const html = readFileSync("labeler/index.html", "utf8").replace(
   "/app.js",
 );
 
-const at = (page: Page, time: number) =>
-  page.locator("audio").evaluate((audio: HTMLAudioElement, seconds) => {
+const at = (page: Page, time: number, selector = "#precise-audio") =>
+  page.locator(selector).evaluate((audio: HTMLAudioElement, seconds) => {
     audio.currentTime = seconds;
   }, time);
 
+const currentTime = (page: Page) =>
+  page
+    .locator("#precise-audio")
+    .evaluate((audio: HTMLAudioElement) => audio.currentTime);
+
 const entry = async (page: Page) => {
+  if (await page.locator("#precise").isVisible()) {
+    await page.getByRole("button", { name: /Close/ }).click();
+  }
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export" }).click();
   const path = await (await download).path();
@@ -50,27 +58,70 @@ test.beforeEach(async ({ page }) => {
     buffer: Buffer.from(generateAudio({ durationSec: 10 })),
   });
   await expect(page.getByRole("button", { name: "Mark start" })).toBeEnabled();
-  await at(page, 1);
+  await page.locator("#rough-audio").evaluate((audio: HTMLAudioElement) => {
+    audio.currentTime = 1;
+  });
   await page.keyboard.press("Space");
-  await at(page, 3);
+  await page.locator("#rough-audio").evaluate((audio: HTMLAudioElement) => {
+    audio.currentTime = 3;
+  });
   await page.keyboard.press("Space");
-  await page.locator("li").first().focus();
-  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Precise line 1" }).click();
+  await expect(page.locator("#precise")).toBeVisible();
 });
 
-test("loops the selected line", async ({ page }) => {
+test("opens precise editing from a visible row button", async ({ page }) => {
+  await expect(page.locator("li").first().locator("#precise")).toBeVisible();
+});
+
+test("places the precise editor inside the selected row", async ({ page }) => {
+  await expect(page.locator("li").first().locator("#precise")).toBeVisible();
+});
+
+test("uses a separate player and disables rough controls", async ({ page }) => {
+  await expect(page.locator("#rough-audio")).toHaveJSProperty(
+    "controls",
+    false,
+  );
+  await expect(page.locator("#precise-audio")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark start" })).toBeDisabled();
+  await expect(page.locator("#rough-audio")).toHaveJSProperty(
+    "controls",
+    false,
+  );
+  await page.getByRole("button", { name: /Close/ }).click();
+  await expect(page.getByRole("button", { name: "Mark start" })).toBeEnabled();
+  await expect(page.locator("#rough-audio")).toHaveJSProperty("controls", true);
+});
+
+test("shows shortcuts on precise controls", async ({ page }) => {
+  await expect(page.getByRole("button", { name: /Word start/ })).toContainText(
+    "[",
+  );
+  await expect(page.getByRole("button", { name: /Word end/ })).toContainText(
+    "]",
+  );
+  await expect(page.getByRole("button", { name: /Disputed/ })).toContainText(
+    "D",
+  );
+  await expect(page.locator("#word-play")).toContainText("Space");
+  await expect(page.getByRole("button", { name: /Close/ })).toContainText(
+    "Esc",
+  );
+});
+
+test("loops only the selected line", async ({ page }) => {
   await at(page, 3.2);
-  await page.keyboard.press("Space");
-  await expect
-    .poll(() =>
-      page.locator("audio").evaluate((a: HTMLAudioElement) => a.currentTime),
-    )
-    .toBeLessThan(3);
+  await expect.poll(() => currentTime(page)).toBeLessThan(3);
+  await expect(page.locator("canvas")).toHaveAttribute("data-range", "1,3");
 });
 
-test("plays the line at a slower speed", async ({ page }) => {
-  await page.getByLabel("Speed").selectOption("0.5");
-  await expect(page.locator("audio")).toHaveJSProperty("playbackRate", 0.5);
+test("plays the selected line at 0.25 speed", async ({ page }) => {
+  await page.getByLabel("Speed").selectOption("0.25");
+  await expect(page.locator("#precise-audio")).toHaveJSProperty(
+    "playbackRate",
+    0.25,
+  );
 });
 
 test("sets the start and end of the selected word at the playhead", async ({
@@ -89,6 +140,16 @@ test("moves to the next word after setting an end", async ({ page }) => {
   await expect(word(page, "Неве́сто")).toHaveAttribute("aria-pressed", "true");
 });
 
+test("distinguishes timed and untimed tokens", async ({ page }) => {
+  await expect(word(page, "Ра́дуйся")).toHaveClass(/untimed/);
+  await at(page, 1.2);
+  await page.keyboard.press("BracketLeft");
+  await at(page, 1.8);
+  await page.keyboard.press("BracketRight");
+  await expect(word(page, "Ра́дуйся")).toHaveClass(/timed/);
+  await expect(word(page, "Неве́сто")).toHaveClass(/untimed/);
+});
+
 test("marks the selected word as disputed", async ({ page }) => {
   await at(page, 1.8);
   await page.keyboard.press("BracketRight");
@@ -102,7 +163,7 @@ test("sets the segment type of the selected line", async ({ page }) => {
   expect((await entry(page))?.segment).toBe("chanting-reverb");
 });
 
-test("draws the waveform of the line with word boundaries", async ({
+test("draws only the selected line waveform with word boundaries", async ({
   page,
 }) => {
   await at(page, 1.8);
@@ -111,4 +172,5 @@ test("draws the waveform of the line with word boundaries", async ({
     "data-boundaries",
     "1,1.8",
   );
+  await expect(page.locator("canvas")).toHaveAttribute("data-range", "1,3");
 });

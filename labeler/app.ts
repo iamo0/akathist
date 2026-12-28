@@ -10,8 +10,10 @@ function find<T extends Element>(selector: string, type: new () => T): T {
   return element;
 }
 
-const player = find("audio", HTMLAudioElement);
+const player = find("#rough-audio", HTMLAudioElement);
+const precisePlayer = find("#precise-audio", HTMLAudioElement);
 const list = find("ol", HTMLOListElement);
+let preciseActive = false;
 
 let markup = "";
 let saved: Timings | undefined;
@@ -24,9 +26,14 @@ let kept = "[]";
 let audioKey = "";
 
 const precise = createPrecise({
-  player,
+  player: precisePlayer,
+  roughPlayer: player,
   session: () => session,
   changed: () => update(),
+  modeChanged: (active) => {
+    preciseActive = active;
+    updateControls();
+  },
 });
 
 function read(source: string) {
@@ -64,26 +71,41 @@ function timedIndices() {
 
 function updateControls() {
   const active = Boolean(session);
+  list
+    .querySelectorAll<HTMLButtonElement>(".open-precise")
+    .forEach((button) => {
+      button.disabled = !active || preciseActive;
+    });
   const indices = [...selected];
   const anyUnskipped = indices.some((index) => !skipped.includes(index));
   const anySkipped = indices.some((index) => skipped.includes(index));
   const timed = timedIndices();
   const anyTimed = indices.some((index) => timed.has(index));
-  find("#export", HTMLButtonElement).disabled = !active;
-  find("#skip", HTMLButtonElement).disabled = !active || !anyUnskipped;
-  find("#unskip", HTMLButtonElement).disabled = !active || !anySkipped;
-  find("#remove-timing", HTMLButtonElement).disabled = !active || !anyTimed;
-  find("#undo", HTMLButtonElement).disabled = !active || !session?.canUndo;
-  find("#redo", HTMLButtonElement).disabled = !active || !session?.canRedo;
-  find("#mark-start", HTMLButtonElement).disabled = !active;
+  find("#rough-controls", HTMLElement).setAttribute(
+    "aria-disabled",
+    String(preciseActive),
+  );
+  find("#export", HTMLButtonElement).disabled = !active || preciseActive;
+  find("#skip", HTMLButtonElement).disabled =
+    !active || preciseActive || !anyUnskipped;
+  find("#unskip", HTMLButtonElement).disabled =
+    !active || preciseActive || !anySkipped;
+  find("#remove-timing", HTMLButtonElement).disabled =
+    !active || preciseActive || !anyTimed;
+  find("#undo", HTMLButtonElement).disabled =
+    !active || preciseActive || !session?.canUndo;
+  find("#redo", HTMLButtonElement).disabled =
+    !active || preciseActive || !session?.canRedo;
+  find("#mark-start", HTMLButtonElement).disabled = !active || preciseActive;
   const activeIndex = session?.cursor ?? -1;
   find("#select", HTMLButtonElement).disabled =
     !active ||
+    preciseActive ||
     activeIndex < 0 ||
     activeIndex >= list.children.length ||
     skipped.includes(activeIndex);
-  find("#play-pause", HTMLButtonElement).disabled = !active;
-  find("#select-all", HTMLButtonElement).disabled = !markup;
+  find("#play-pause", HTMLButtonElement).disabled = !active || preciseActive;
+  find("#select-all", HTMLButtonElement).disabled = !markup || preciseActive;
   find("#selection-hint", HTMLElement).hidden = active;
 }
 
@@ -200,7 +222,18 @@ function render() {
         ? `${formatTime(timing.start)}\u00a0–\u00a0${formatTime(timing.end)}`
         : "";
 
-      item.append(box, label, text, interval);
+      const openPrecise = document.createElement("button");
+      openPrecise.type = "button";
+      openPrecise.className = "open-precise";
+      openPrecise.textContent = "Precise ↵";
+      openPrecise.disabled = !session || preciseActive;
+      openPrecise.setAttribute("aria-label", `Precise line ${index + 1}`);
+      openPrecise.addEventListener("click", (event) => {
+        event.stopPropagation();
+        precise.open(fragment, item);
+      });
+
+      item.append(box, label, text, interval, openPrecise);
       item.addEventListener("mousedown", (event) => {
         if (skipped.includes(index)) event.preventDefault();
       });
@@ -221,7 +254,7 @@ function render() {
       item.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && event.target === item) {
           event.preventDefault();
-          precise.open(fragment);
+          precise.open(fragment, item);
           item.blur();
         }
         if (event.key === "ArrowDown") {
@@ -327,8 +360,10 @@ onFile("#audio", (file) => {
   audioKey = key;
   audioName = file.name;
   session = undefined;
-  player.src = URL.createObjectURL(file);
+  const source = URL.createObjectURL(file);
+  player.src = source;
   precise.close();
+  precise.setSource(source);
   void precise.load(file);
   render();
 });
@@ -402,6 +437,10 @@ window.addEventListener("keydown", (event) => {
     return;
 
   if (precise.handle(event)) return;
+  if (preciseActive) {
+    event.preventDefault();
+    return;
+  }
 
   const command = event.ctrlKey || event.metaKey;
   if (command && event.code === "KeyA") {

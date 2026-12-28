@@ -47,7 +47,7 @@ async function load(page: Page) {
 }
 
 async function markAt(page: Page, time: number) {
-  await page.locator("audio").evaluate((audio: HTMLAudioElement, at) => {
+  await page.locator("#rough-audio").evaluate((audio: HTMLAudioElement, at) => {
     audio.currentTime = at;
   }, time);
   await page.keyboard.press("Space");
@@ -76,7 +76,7 @@ test("labels synthetic audio with keystrokes and exports the expected JSON", asy
 
 test("loads an audio file and a text file", async ({ page }) => {
   await load(page);
-  await expect(page.locator("audio")).toHaveJSProperty("duration", 10);
+  await expect(page.locator("#rough-audio")).toHaveJSProperty("duration", 10);
 });
 
 test("focuses the first line when text is loaded", async ({ page }) => {
@@ -191,7 +191,7 @@ test("keeps the audio player above the list while scrolling", async ({
     }
   });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const audio = await page.locator("audio").boundingBox();
+  const audio = await page.locator("#rough-audio").boundingBox();
   if (!audio) throw new Error("Audio player is not visible");
   const target = await page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.tagName,
@@ -312,7 +312,7 @@ test("marking a focused line focuses the next line", async ({ page }) => {
   const first = page.locator("li").nth(0);
   const second = page.locator("li").nth(1);
   await first.focus();
-  await page.locator("audio").evaluate((audio: HTMLAudioElement) => {
+  await page.locator("#rough-audio").evaluate((audio: HTMLAudioElement) => {
     audio.currentTime = 1;
   });
   await page.keyboard.press("Space");
@@ -408,9 +408,12 @@ test("ignores choosing the same audio file again", async ({
   await chooseAudio(page, path, 10);
   await expect(page.getByRole("button", { name: "Mark start" })).toBeEnabled();
   await markAt(page, 1);
-  const source = await page.locator("audio").getAttribute("src");
+  const source = await page.locator("#rough-audio").getAttribute("src");
   await chooseAudio(page, path, 10);
-  await expect(page.locator("audio")).toHaveAttribute("src", source ?? "");
+  await expect(page.locator("#rough-audio")).toHaveAttribute(
+    "src",
+    source ?? "",
+  );
   expect(await starts(page)).toEqual([1]);
 });
 

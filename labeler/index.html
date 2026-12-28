@@ -143,8 +143,26 @@
         font: inherit;
         margin: 0 0.25rem 0.25rem 0;
       }
+      #words {
+        padding: 0.6rem;
+        margin-bottom: 0.5rem;
+        border: 1px solid Highlight;
+        border-radius: 0.5rem;
+        background: color-mix(in srgb, Highlight 8%, Canvas);
+      }
+      #words button {
+        border: 1px solid GrayText;
+        border-radius: 0.3rem;
+        padding: 0.2rem 0.4rem;
+      }
       #words .timed {
         text-decoration: underline;
+        text-decoration-thickness: 2px;
+      }
+      #words .untimed {
+        text-decoration: underline dashed;
+        text-decoration-color: GrayText;
+        text-underline-offset: 0.2rem;
       }
       #words .disputed {
         text-decoration-style: wavy;
@@ -152,6 +170,41 @@
       #words [aria-pressed="true"] {
         background: Highlight;
         color: HighlightText;
+      }
+      .precise-panel {
+        grid-column: 1 / -1;
+        cursor: default;
+        padding: 0.75rem;
+        margin: 0.4rem 0;
+        border: 2px solid Highlight;
+        border-radius: 0.5rem;
+        background: Canvas;
+        color: CanvasText;
+      }
+      .precise-panel .precise-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        align-items: center;
+        margin: 0.5rem 0;
+      }
+      .precise-panel button span {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+      }
+      .precise-panel small {
+        font-size: 0.7em;
+        opacity: 0.7;
+      }
+      .precise-panel[hidden] {
+        display: none;
+      }
+      .open-precise {
+        white-space: nowrap;
+      }
+      #rough-controls[aria-disabled="true"] {
+        opacity: 0.45;
       }
     </style>
   </head>
@@ -163,54 +216,75 @@
         <label>Import <input id="import" type="file" accept=".json" /></label>
         <button id="export" type="button" disabled>Export</button>
       </div>
-      <div class="label-actions">
-        <div class="action-group">
-          <button id="mark-start" type="button" disabled>
-            <span>Mark start <small>Space</small></span>
-          </button>
-          <button id="skip" type="button" disabled>
-            <span>Skip <small>X</small></span>
-          </button>
-          <button id="unskip" type="button" disabled>
-            <span>Unskip <small>Z</small></span>
-          </button>
-          <button id="remove-timing" type="button" disabled>
-            <span>Remove timing <small>Delete</small></span>
-          </button>
+      <div id="rough-controls">
+        <div class="label-actions">
+          <div class="action-group">
+            <button id="mark-start" type="button" disabled>
+              <span>Mark start <small>Space</small></span>
+            </button>
+            <button id="skip" type="button" disabled>
+              <span>Skip <small>X</small></span>
+            </button>
+            <button id="unskip" type="button" disabled>
+              <span>Unskip <small>Z</small></span>
+            </button>
+            <button id="remove-timing" type="button" disabled>
+              <span>Remove timing <small>Delete</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="select" type="button" disabled>
+              <span>Select <small>S</small></span>
+            </button>
+            <button id="select-all" type="button" disabled>
+              <span>Select all <small>Ctrl+A</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="play-pause" type="button" disabled>
+              <span>Play / pause <small>P</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="undo" type="button" disabled>
+              <span>Undo <small>Ctrl+Z</small></span>
+            </button>
+            <button id="redo" type="button" disabled>
+              <span>Redo <small>Ctrl+Shift+Z</small></span>
+            </button>
+          </div>
         </div>
-        <div class="action-group">
-          <button id="select" type="button" disabled>
-            <span>Select <small>S</small></span>
-          </button>
-          <button id="select-all" type="button" disabled>
-            <span>Select all <small>Ctrl+A</small></span>
-          </button>
-        </div>
-        <div class="action-group">
-          <button id="play-pause" type="button" disabled>
-            <span>Play / pause <small>P</small></span>
-          </button>
-        </div>
-        <div class="action-group">
-          <button id="undo" type="button" disabled>
-            <span>Undo <small>Ctrl+Z</small></span>
-          </button>
-          <button id="redo" type="button" disabled>
-            <span>Redo <small>Ctrl+Shift+Z</small></span>
-          </button>
-        </div>
+        <audio id="rough-audio" controls></audio>
       </div>
-      <section id="precise" hidden>
-        <div id="words"></div>
-        <canvas width="800" height="80"></canvas>
+      <p id="selection-hint">Загрузите аудио и текст</p>
+    </header>
+    <ol></ol>
+    <section id="precise" class="precise-panel" hidden>
+      <div id="words"></div>
+      <audio id="precise-audio" controls></audio>
+      <canvas width="800" height="80"></canvas>
+      <div class="precise-actions">
+        <button id="word-start" type="button">
+          <span>Word start <small>[</small></span>
+        </button>
+        <button id="word-end" type="button">
+          <span>Word end <small>]</small></span>
+        </button>
+        <button id="word-disputed" type="button">
+          <span>Disputed <small>D</small></span>
+        </button>
+        <button id="word-play" type="button">
+          <span>Play / pause <small>Space</small></span>
+        </button>
         <label
           >Speed
           <select id="speed">
-            <option value="1">1</option>
-            <option value="0.75">0.75</option>
-            <option value="0.5">0.5</option>
-          </select></label
-        >
+            <option value="1">1x</option>
+            <option value="0.75">0.75x</option>
+            <option value="0.5">0.5x</option>
+            <option value="0.25">0.25x</option>
+          </select>
+        </label>
         <label
           >Segment
           <select id="segment">
@@ -218,18 +292,13 @@
             <option value="reading">reading</option>
             <option value="chanting">chanting</option>
             <option value="chanting-reverb">chanting-reverb</option>
-          </select></label
-        >
-        <button id="close" type="button">Close</button>
-        <small
-          >Enter: open. [ ]: word start, end. D: disputed. Space: play. Esc:
-          close.</small
-        >
-      </section>
-      <p id="selection-hint">Загрузите аудио и текст</p>
-      <audio controls></audio>
-    </header>
-    <ol></ol>
+          </select>
+        </label>
+        <button id="close" type="button">
+          <span>Close <small>Esc</small></span>
+        </button>
+      </div>
+    </section>
     <script type="module" src="./app.ts"></script>
   </body>
 </html>

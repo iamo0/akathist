@@ -3,12 +3,12 @@ import type { Entry } from "../core/timings";
 import { peaks } from "./peaks";
 import type { createSession } from "./session";
 
-const MARGIN = 0.3;
-
 interface Options {
   player: HTMLAudioElement;
+  roughPlayer: HTMLAudioElement;
   session: () => ReturnType<typeof createSession> | undefined;
   changed: () => void;
+  modeChanged: (active: boolean) => void;
 }
 
 function find<T extends Element>(selector: string, type: new () => T): T {
@@ -17,32 +17,39 @@ function find<T extends Element>(selector: string, type: new () => T): T {
   return element;
 }
 
-export function createPrecise({ player, session, changed }: Options) {
+export function createPrecise({
+  player,
+  roughPlayer,
+  session,
+  changed,
+  modeChanged,
+}: Options) {
   const panel = find("#precise", HTMLElement);
   const words = find("#words", HTMLElement);
   const canvas = find("canvas", HTMLCanvasElement);
   const speed = find("#speed", HTMLSelectElement);
   const segment = find("#segment", HTMLSelectElement);
   let fragment: Fragment | undefined;
+  let rowIndex = -1;
   let word = 0;
   let pending: number | undefined;
   let span = { start: 0, end: 0 };
   let samples: Float32Array | undefined;
   let rate = 1;
+  let source = "";
 
   const index = () =>
     session()
       ?.export()
       .timeline.findIndex(
-        (entry) =>
-          entry.hash === fragment?.hash &&
-          entry.occurrence === fragment.occurrence,
+        (item) =>
+          item.hash === fragment?.hash &&
+          item.occurrence === fragment.occurrence,
       ) ?? -1;
-  const entry = (): Entry | undefined => session()?.export().timeline[index()];
-  const view = () => ({
-    from: Math.max(0, span.start - MARGIN),
-    to: Math.min(player.duration, span.end + MARGIN),
-  });
+  const entry = (): Entry | undefined => {
+    const at = index();
+    return at < 0 ? undefined : session()?.export().timeline[at];
+  };
 
   function draw(current: Entry) {
     const context = canvas.getContext("2d");
@@ -50,14 +57,16 @@ export function createPrecise({ player, session, changed }: Options) {
       item ? [item.start, item.end] : [],
     );
     canvas.dataset["boundaries"] = times.join(",");
+    canvas.dataset["range"] = `${span.start},${span.end}`;
     if (!context) return;
-    const { from, to } = view();
     const { width, height } = canvas;
     context.clearRect(0, 0, width, height);
     context.fillStyle = "#808890";
-    if (samples) {
+    if (samples && player.duration > 0) {
       const perSecond = samples.length / player.duration;
-      const part = samples.subarray(from * perSecond, to * perSecond);
+      const from = Math.floor(span.start * perSecond);
+      const to = Math.ceil(span.end * perSecond);
+      const part = samples.subarray(from, to);
       peaks(part, width).forEach(({ min, max }, x) => {
         const top = ((1 - max) * height) / 2;
         context.fillRect(x, top, 1, Math.max(1, ((max - min) * height) / 2));
@@ -65,14 +74,32 @@ export function createPrecise({ player, session, changed }: Options) {
     }
     context.fillStyle = "#c2375a";
     for (const time of times) {
-      context.fillRect(((time - from) / (to - from)) * width, 0, 2, height);
+      context.fillRect(
+        ((time - span.start) / (span.end - span.start)) * width,
+        0,
+        2,
+        height,
+      );
+    }
+  }
+
+  function attach() {
+    const row = document.querySelectorAll("ol > li").item(rowIndex);
+    if (row instanceof HTMLElement && panel.parentElement !== row) {
+      row.append(panel);
     }
   }
 
   function close() {
+    if (!fragment) return;
     fragment = undefined;
-    panel.hidden = true;
+    pending = undefined;
+    player.pause();
     player.playbackRate = 1;
+    panel.hidden = true;
+    panel.remove();
+    roughPlayer.controls = true;
+    modeChanged(false);
   }
 
   function refresh() {
@@ -81,6 +108,7 @@ export function createPrecise({ player, session, changed }: Options) {
       close();
       return;
     }
+    attach();
     const { text, tokens } = fragment;
     words.replaceChildren(
       ...tokens.map((token, at) => {
@@ -90,7 +118,10 @@ export function createPrecise({ player, session, changed }: Options) {
         button.textContent = text.slice(token.startIndex, token.endIndex);
         button.ariaPressed = String(at === word);
         button.classList.toggle("timed", Boolean(timed));
+        button.classList.toggle("untimed", !timed);
         button.classList.toggle("disputed", timed?.disputed === true);
+        button.dataset["timing"] = timed ? "set" : "unset";
+        button.title = timed ? "Timing set" : "No timing";
         button.addEventListener("click", () => {
           word = at;
           pending = undefined;
@@ -105,33 +136,37 @@ export function createPrecise({ player, session, changed }: Options) {
     draw(current);
   }
 
-  function open(next: Fragment) {
+  function open(next: Fragment, row: HTMLElement) {
+    if (fragment) close();
     fragment = next;
+    rowIndex = [...(row.parentElement?.children ?? [])].indexOf(row);
     const current = entry();
     if (!current) {
       close();
       return;
     }
-    const following = session()?.export().timeline[index() + 1];
-    span = {
-      start: current.start,
-      end: following?.start ?? player.duration,
-    };
+    span = { start: current.start, end: current.end };
     word = 0;
     pending = undefined;
-    panel.hidden = false;
+    roughPlayer.pause();
+    roughPlayer.controls = false;
+    player.pause();
+    if (source && player.src !== source) player.src = source;
     player.playbackRate = rate;
-    player.currentTime = view().from;
+    panel.hidden = false;
+    modeChanged(true);
+    player.currentTime = span.start;
     refresh();
   }
 
   function setEnd() {
     const current = entry();
-    const to = player.currentTime;
+    if (!current) return;
+    const to = Math.min(Math.max(player.currentTime, span.start), span.end);
     const from =
       pending ??
-      current?.words?.[word]?.start ??
-      current?.words?.slice(0, word).findLast((item) => item !== null)?.end ??
+      current.words?.[word]?.start ??
+      current.words?.slice(0, word).findLast((item) => item !== null)?.end ??
       span.start;
     session()?.setWord(index(), word, from, to);
     pending = undefined;
@@ -140,7 +175,8 @@ export function createPrecise({ player, session, changed }: Options) {
   }
 
   function setStart() {
-    pending = player.currentTime;
+    const at = Math.min(Math.max(player.currentTime, span.start), span.end);
+    pending = at;
     const timed = entry()?.words?.[word];
     if (timed) {
       session()?.setWord(index(), word, pending, timed.end);
@@ -148,19 +184,10 @@ export function createPrecise({ player, session, changed }: Options) {
     }
   }
 
-  const keys: Record<string, () => void> = {
-    BracketLeft: setStart,
-    BracketRight: setEnd,
-    KeyD: () => {
-      session()?.toggleDisputed(index(), word);
-      changed();
-    },
-    Space: () => {
-      if (player.paused) void player.play();
-      else player.pause();
-    },
-    Escape: close,
-  };
+  function togglePlay() {
+    if (player.paused) void player.play();
+    else player.pause();
+  }
 
   speed.addEventListener("change", () => {
     rate = Number(speed.value);
@@ -180,26 +207,39 @@ export function createPrecise({ player, session, changed }: Options) {
     segment.blur();
   });
   canvas.addEventListener("click", (event) => {
-    const { from, to } = view();
-    player.currentTime =
-      from + (event.offsetX / canvas.clientWidth) * (to - from);
+    const ratio = Math.min(Math.max(event.offsetX / canvas.clientWidth, 0), 1);
+    player.currentTime = span.start + ratio * (span.end - span.start);
   });
+  find("#word-start", HTMLButtonElement).addEventListener("click", setStart);
+  find("#word-end", HTMLButtonElement).addEventListener("click", setEnd);
+  find("#word-disputed", HTMLButtonElement).addEventListener("click", () => {
+    session()?.toggleDisputed(index(), word);
+    changed();
+  });
+  find("#word-play", HTMLButtonElement).addEventListener("click", togglePlay);
   find("#close", HTMLButtonElement).addEventListener("click", close);
 
-  const loop = () => {
-    const { from, to } = view();
-    if (fragment && !player.paused && player.currentTime >= to - 0.02) {
-      player.currentTime = from;
+  player.addEventListener("timeupdate", () => {
+    if (fragment && player.currentTime >= span.end - 0.015) {
+      player.currentTime = span.start;
     }
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+  });
+  player.addEventListener("seeking", () => {
+    if (!fragment) return;
+    if (player.currentTime < span.start || player.currentTime >= span.end) {
+      player.currentTime = span.start;
+    }
+  });
 
   return {
     open,
     close,
     refresh() {
       if (fragment) refresh();
+    },
+    setSource(value: string) {
+      source = value;
+      player.src = value;
     },
     async load(file: File) {
       samples = undefined;
@@ -210,9 +250,26 @@ export function createPrecise({ player, session, changed }: Options) {
     },
     handle(event: KeyboardEvent): boolean {
       if (!fragment || event.ctrlKey || event.metaKey) return false;
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLSelectElement
+      )
+        return false;
+      const actions: Record<string, () => void> = {
+        BracketLeft: setStart,
+        BracketRight: setEnd,
+        KeyD: () => {
+          session()?.toggleDisputed(index(), word);
+          changed();
+        },
+        Space: togglePlay,
+        KeyP: togglePlay,
+        Escape: close,
+      };
+      const action = actions[event.code];
+      if (!action) return false;
       event.preventDefault();
-      if (event.code === "KeyP") keys["Space"]?.();
-      else keys[event.code]?.();
+      action();
       return true;
     },
   };
