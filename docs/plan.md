@@ -92,7 +92,7 @@ Step 0 has three parts, done in this order.
   ([ADR 0030](adr/0030-defer-syllable-draft.md), step 3a).
 - Done when: the skeleton and unit tests pass on the fake clock.
 
-### [ ] Step 3. Labeler shell
+### [x] Step 3. Labeler shell
 
 - One HTML page: load audio and text, keys, rough pass (mark line starts), precise pass (looped line, slowed playback,
   per-word boundaries), simple waveform without zoom, JSON import/export
@@ -102,12 +102,12 @@ Step 0 has three parts, done in this order.
   Labeling the golden set then runs in parallel with the next steps.
 - Done when: the owner can load the real fragment and work in the tool.
 
-### [ ] Step 3a. Decide on the syllable draft ([ADR 0030](adr/0030-defer-syllable-draft.md))
+### [x] Step 3a. Decide on the syllable draft ([ADR 0030](adr/0030-defer-syllable-draft.md))
 
 - The owner labels the real hard fragment and notes how long the word boundaries took.
 - Done when: a new ADR accepts or rejects the draft; if accepted, the plan has a step for it.
 
-### [ ] Step 4. Player core (no UI)
+### [x] Step 4. Player core (no UI)
 
 - Walking skeleton (red first): text + timings + time 12.3 s gives the expected active word.
 - Then: timeline lookup (binary search, repeats, return to the beginning, unvoiced fragments skipped, fragment boundaries)

@@ -62,3 +62,4 @@ One file per decision: `NNNN-short-title.md`.
 | 0032 | The labeler keeps no local state between reloads                     | Accepted           |
 | 0033 | Joined words share one interval                                      | Accepted           |
 | 0034 | Timing words never moves a block                                     | Accepted           |
+| 0035 | The labeler gets no syllable-based draft                             | Accepted           |
