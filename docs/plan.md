@@ -134,6 +134,12 @@ Step 0 has three parts, done in this order.
   and whether the highlight matches what is heard on the owner's real labeling.
 - Done when: the verdict on H1-H3 and the list of changes are written down (as an ADR or a short note in `docs/`).
 
+## Backlog (not scheduled)
+
+- Block boundary controls in precise mode: a separate `Block start` / `Block end` group, with the
+  neighbouring audio audible past the edges. Needed when a rough mark was placed late or early
+  ([ADR 0034](adr/0034-word-timing-never-moves-a-block.md)).
+
 ## After the PoC (not planned in detail)
 
 About 80% of the effort moves to data preparation:
