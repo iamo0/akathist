@@ -218,19 +218,30 @@ describe("labeler session", () => {
     ]);
   });
 
-  test("derives the entry boundaries from its first and last timed words", () => {
+  test("keeps the block boundaries when words are timed", () => {
     const { session, pressAt, spans } = start();
     pressAt(2);
     pressAt(10);
 
     session.setWord(0, 0, 1.5, 3);
     session.setWord(0, 1, 3, 4);
-    session.move(0, "end", 9);
-    pressAt(3.5);
 
     expect(spans()).toEqual([
-      [1.5, 4],
+      [2, 10],
       [10, 20],
+    ]);
+  });
+
+  test("marks the next line after the previous words are timed", () => {
+    const { session, pressAt, spans } = start();
+    pressAt(2);
+    session.setWord(0, 0, 3, 4);
+
+    pressAt(9);
+
+    expect(spans()).toEqual([
+      [2, 9],
+      [9, 20],
     ]);
   });
 
@@ -289,4 +300,67 @@ describe("labeler session", () => {
     expect(session.skipped).toEqual([]);
     expect(spans()).toEqual([[1, 20]]);
   });
+});
+
+test("exports each repeat as its own entry and restores it", () => {
+  const clock = createFakeClock();
+  const options = {
+    fragments,
+    audio: { src: "a.wav", durationSec: 20 },
+    clock,
+  };
+  const session = createSession(options);
+  clock.set(1);
+  session.press("KeyS");
+  session.press("Space");
+
+  session.copyWords(0, [0, 1]);
+  for (const [position, from] of [1, 2, 3, 4, 5].entries()) {
+    session.setWord(0, position, from, from + 1);
+  }
+  session.setSegment(0, "chanting");
+
+  const exported = session.export();
+  expect(exported.timeline.map((e) => [e.start, e.end, e.segment])).toEqual([
+    [1, 3, "chanting"],
+    [3, 20, "chanting"],
+  ]);
+  const restored = createSession({ ...options, restore: exported });
+  expect(restored.export()).toEqual(exported);
+  expect(restored.block(1)?.order).toEqual([0, 1, 0, 1, 2]);
+});
+
+test("merges words into one interval and splits them back", () => {
+  const clock = createFakeClock();
+  const options = {
+    fragments,
+    audio: { src: "a.wav", durationSec: 20 },
+    clock,
+  };
+  const session = createSession(options);
+  clock.set(1);
+  session.press("KeyS");
+  session.press("Space");
+
+  session.joinWords(0, [0, 1]);
+  session.setWord(0, 1, 2, 4);
+
+  const exported = session.export();
+  expect(exported.timeline[0]?.words).toEqual([
+    { start: 2, end: 4 },
+    { start: 2, end: 4, joined: true },
+    null,
+  ]);
+  const restored = createSession({
+    ...options,
+    restore: parseTimings(serializeTimings(exported)),
+  });
+  expect(restored.export()).toEqual(exported);
+
+  restored.splitWords(0, [0]);
+  expect(restored.export().timeline[0]?.words).toEqual([
+    { start: 2, end: 3 },
+    { start: 3, end: 4 },
+    null,
+  ]);
 });

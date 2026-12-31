@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Labeler</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <style>
       :root {
         color-scheme: light dark;
@@ -224,6 +225,43 @@
         outline: 2px solid Highlight;
         outline-offset: 2px;
       }
+      #words .selected {
+        background: Highlight;
+        color: HighlightText;
+      }
+      #words .copied {
+        background: #f6dc9b;
+        color: #1a1a1a;
+      }
+      #words .copied.selected {
+        background: #8a5a00;
+        color: #fff;
+      }
+      .precise-panel .precise-actions .precise-row {
+        display: flex;
+        flex-wrap: wrap;
+        flex-basis: 100%;
+        gap: 0.4rem;
+        align-items: center;
+      }
+      .precise-row .action-group:first-child {
+        border-left: 0;
+        padding-left: 0;
+      }
+      #words button.joins {
+        margin-right: 0;
+        border-right: 0;
+        border-radius: 6px 0 0 6px;
+      }
+      #words button.joined {
+        margin-left: -0.3rem;
+        border-left: 0;
+        border-radius: 0 6px 6px 0;
+      }
+      #words button.joins:focus,
+      #words button.joined:focus {
+        outline: none;
+      }
     </style>
   </head>
   <body>
@@ -305,44 +343,68 @@
       <audio id="precise-audio"></audio>
       <canvas width="800" height="110"></canvas>
       <div id="time"></div>
+      <small
+        >Edges of the active block: Alt+←/→ start, Alt+Shift+←/→ end.</small
+      >
       <div class="precise-actions">
-        <div class="action-group">
-          <button id="word-play" type="button">
-            <span>Play / pause <small>Space</small></span>
-          </button>
-          <label
-            >Speed
-            <select id="speed">
-              <option value="1">1x</option>
-              <option value="0.75">0.75x</option>
-              <option value="0.5">0.5x</option>
-              <option value="0.25">0.25x</option>
-              <option value="0.1">0.1x</option>
-              <option value="0.0625">0.0625x</option>
-            </select>
-          </label>
+        <div class="precise-row">
+          <div class="action-group">
+            <button id="word-play" type="button">
+              <span>Play / pause <small>Space</small></span>
+            </button>
+            <label
+              >Speed
+              <select id="speed">
+                <option value="1">1x</option>
+                <option value="0.75">0.75x</option>
+                <option value="0.5">0.5x</option>
+                <option value="0.25">0.25x</option>
+                <option value="0.1">0.1x</option>
+                <option value="0.0625">0.0625x</option>
+              </select>
+            </label>
+          </div>
         </div>
-        <div class="action-group">
-          <button id="word-undo" type="button">
-            <span>Undo <small>Ctrl+Z</small></span>
-          </button>
-          <button id="word-redo" type="button">
-            <span>Redo <small>Ctrl+Shift+Z</small></span>
-          </button>
-        </div>
-        <div class="action-group">
-          <button id="word-start" type="button">
-            <span>Word start <small>[</small></span>
-          </button>
-          <button id="word-end" type="button">
-            <span>Word end <small>]</small></span>
-          </button>
-          <button id="word-disputed" type="button">
-            <span>Disputed <small>D</small></span>
-          </button>
-          <button id="word-remove" type="button">
-            <span>Remove timing <small>Delete</small></span>
-          </button>
+        <div class="precise-row">
+          <div class="action-group">
+            <button id="word-undo" type="button">
+              <span>Undo <small>Ctrl+Z</small></span>
+            </button>
+            <button id="word-redo" type="button">
+              <span>Redo <small>Ctrl+Shift+Z</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="word-start" type="button">
+              <span>Word start <small>[</small></span>
+            </button>
+            <button id="word-end" type="button">
+              <span>Word end <small>]</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="word-disputed" type="button">
+              <span>Disputed <small>D</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="word-remove" type="button">
+              <span>Remove timing <small>Delete</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="word-copy" type="button">
+              <span>Copy <small>C</small></span>
+            </button>
+            <button id="word-delete-copy" type="button">
+              <span>Delete copy <small>Ctrl+Delete</small></span>
+            </button>
+          </div>
+          <div class="action-group">
+            <button id="word-join" type="button">
+              <span>Merge / split <small>M</small></span>
+            </button>
+          </div>
         </div>
       </div>
     </section>

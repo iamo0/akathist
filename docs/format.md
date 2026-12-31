@@ -34,6 +34,7 @@ interface Word {
   start: number;
   end: number;
   disputed?: true;
+  joined?: true;
 }
 ```
 
@@ -45,6 +46,8 @@ interface Word {
 - `words[i]` belongs to the i-th token of the fragment, as returned by `core/tokenize.ts`.
   `null` marks a word that is not voiced or cannot be made out in this reading.
 - Without `words`, the whole fragment is highlighted.
+- `joined` marks a word that cannot be told apart from the previous one: both have the same
+  interval ([ADR 0033](adr/0033-joined-words-share-an-interval.md)).
 
 ## 3. Fragment text and identity
 
@@ -73,7 +76,7 @@ Rules that need only the file:
 3. `hash` is 16 lowercase hexadecimal digits; `occurrence` is a non-negative integer.
 4. For every entry and word: `0 <= start < end <= audio.durationSec`.
 5. Entries are ordered and do not overlap: an entry starts no earlier than the previous one ends.
-6. Words lie inside their entry, are ordered, and do not overlap. Gaps are allowed.
+6. Words lie inside their entry, are ordered, and do not overlap, except joined words. Gaps are allowed.
 7. `words`, when present, is not empty.
 
 Rules that also need the page. An entry that breaks one is not highlighted:

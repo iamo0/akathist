@@ -60,3 +60,5 @@ One file per decision: `NNNN-short-title.md`.
 | 0030 | Syllable-based draft of word positions is deferred                   | Deferred           |
 | 0031 | Skipped lines are labeler state, not part of the timings             | Accepted           |
 | 0032 | The labeler keeps no local state between reloads                     | Accepted           |
+| 0033 | Joined words share one interval                                      | Accepted           |
+| 0034 | Timing words never moves a block                                     | Accepted           |

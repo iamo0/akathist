@@ -215,8 +215,13 @@ function render() {
       );
       const interval = document.createElement("span");
       interval.className = "timeline";
+      const last = entries.findLast(
+        (other) =>
+          other.hash === fragment.hash &&
+          other.occurrence === fragment.occurrence,
+      );
       interval.textContent = timing
-        ? `${formatTime(timing.start)}\u00a0–\u00a0${formatTime(timing.end)}`
+        ? `${formatTime(timing.start)}\u00a0–\u00a0${formatTime(last?.end ?? timing.end)}`
         : "";
 
       item.append(box, label, text, interval);

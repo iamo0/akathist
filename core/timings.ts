@@ -4,6 +4,7 @@ interface Word {
   start: number;
   end: number;
   disputed?: true;
+  joined?: true;
 }
 
 const SEGMENTS = ["reading", "chanting", "chanting-reverb"] as const;
@@ -86,8 +87,12 @@ function parseWords(
   const items = list(value, path);
   check(items.length > 0, `${path} must not be empty`);
   let previousEnd = bounds.start;
+  let last: Span | null = null;
   return items.map((item, index) => {
-    if (item === null) return null;
+    if (item === null) {
+      last = null;
+      return null;
+    }
     const at = `${path}[${index}]`;
     const source = record(item, at);
     const { start, end } = span(source, at, duration);
@@ -95,12 +100,32 @@ function parseWords(
       start >= bounds.start && end <= bounds.end,
       `${at} is outside its entry`,
     );
-    check(start >= previousEnd, `${at} overlaps the previous word`);
+    const joined = source["joined"];
+    check(
+      joined === undefined || joined === true,
+      `${at}.joined must be true when present`,
+    );
+    if (joined) {
+      check(
+        last?.start === start && last.end === end,
+        `${at} must share the interval of the previous word`,
+      );
+    } else {
+      check(start >= previousEnd, `${at} overlaps the previous word`);
+    }
+    last = { start, end };
     previousEnd = end;
     const disputed = source["disputed"];
-    if (disputed === undefined) return { start, end };
-    check(disputed === true, `${at}.disputed must be true when present`);
-    return { start, end, disputed };
+    check(
+      disputed === undefined || disputed === true,
+      `${at}.disputed must be true when present`,
+    );
+    return {
+      start,
+      end,
+      ...(disputed && { disputed }),
+      ...(joined && { joined }),
+    };
   });
 }
 

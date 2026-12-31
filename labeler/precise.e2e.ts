@@ -242,7 +242,7 @@ test("removes the timing of the selected word", async ({ page }) => {
 
 test("shows a time ruler on the waveform", async ({ page }) => {
   await expect(canvas(page)).toHaveAttribute("data-ticks", "0,1,2");
-  await expect(page.locator("#time")).toHaveText("0.00 / 2.00");
+  await expect(page.locator("#time")).toHaveText("0.000 / 2.000");
 });
 
 test("moves the playhead while the line plays", async ({ page }) => {
@@ -260,7 +260,7 @@ test("seeks by dragging on the waveform", async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.75, y);
   await page.mouse.up();
-  await expect(page.locator("#time")).toHaveText("1.50 / 2.00");
+  await expect(page.locator("#time")).toHaveText("1.500 / 2.000");
 });
 
 test("hides the native player in precise mode", async ({ page }) => {
@@ -313,7 +313,7 @@ test("shows the segment type above the words with reading by default", async ({
 });
 
 test("separates player controls from markup controls", async ({ page }) => {
-  await expect(page.locator(".precise-actions .action-group")).toHaveCount(3);
+  await expect(page.locator(".precise-actions .action-group")).toHaveCount(7);
 });
 
 test("keeps undo on word edits after clicking inside the panel", async ({
@@ -329,11 +329,11 @@ test("keeps undo on word edits after clicking inside the panel", async ({
 test("seeks with left and right arrows", async ({ page }) => {
   const time = page.locator("#time");
   await page.keyboard.press("Shift+ArrowRight");
-  await expect(time).toHaveText("1.00 / 2.00");
+  await expect(time).toHaveText("1.000 / 2.000");
   await page.keyboard.press("ArrowRight");
-  await expect(time).toHaveText("1.10 / 2.00");
+  await expect(time).toHaveText("1.025 / 2.000");
   await page.keyboard.press("ArrowLeft");
-  await expect(time).toHaveText("1.00 / 2.00");
+  await expect(time).toHaveText("1.000 / 2.000");
 });
 
 test("undoes and redoes with panel buttons", async ({ page }) => {
@@ -368,4 +368,206 @@ test("puts every word in the tab order explicitly", async ({ page }) => {
   for (const name of ["Ра́дуйся", "Неве́сто"]) {
     await expect(word(page, name)).toHaveAttribute("tabindex", "0");
   }
+});
+
+test("shows the word start as soon as it is set", async ({ page }) => {
+  const canvas = page.locator("canvas");
+  await at(page, 1.5);
+  await page.keyboard.press("BracketLeft");
+  await expect(canvas).toHaveAttribute("data-pending", "1.5");
+  await at(page, 1.8);
+  await page.keyboard.press("BracketRight");
+  await expect(canvas).toHaveAttribute("data-pending", "");
+});
+
+const words = (page: Page) => page.locator("#words button.word");
+
+test("selects several words and disables word start and end", async ({
+  page,
+}) => {
+  await words(page)
+    .nth(1)
+    .click({ modifiers: ["Shift"] });
+  await expect(page.locator("#words .selected")).toHaveCount(2);
+  await expect(page.locator("#word-start")).toBeDisabled();
+  await expect(page.locator("#word-end")).toBeDisabled();
+  await words(page)
+    .nth(1)
+    .click({ modifiers: ["Control"] });
+  await expect(page.locator("#words .selected")).toHaveCount(1);
+});
+
+test("extends with Shift and arrows, activates without Shift", async ({
+  page,
+}) => {
+  await page.keyboard.press("Shift+ArrowDown");
+  await expect(page.locator("#words .selected")).toHaveCount(2);
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#words .selected")).toHaveCount(1);
+  await expect(words(page).nth(0)).toBeFocused();
+});
+
+test("copies words after the originals, and copies a copy", async ({
+  page,
+}) => {
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.locator("#word-copy").click();
+  await expect(words(page)).toHaveText([
+    "Ра́дуйся",
+    "Неве́сто",
+    "Ра́дуйся",
+    "Неве́сто",
+  ]);
+  await page.keyboard.press("KeyC");
+  await expect(words(page)).toHaveCount(6);
+});
+
+test("Ctrl+Delete removes a copied word only", async ({ page }) => {
+  await page.keyboard.press("Control+Delete");
+  await expect(words(page)).toHaveCount(2);
+  await page.keyboard.press("KeyC");
+  await words(page).nth(1).click();
+  await page.locator("#word-delete-copy").click();
+  await expect(words(page)).toHaveCount(2);
+});
+
+test("shows all repeats as one line in rough mode", async ({ page }) => {
+  await page.keyboard.press("KeyC");
+  await at(page, 1.2);
+  await page.keyboard.press("BracketLeft");
+  await at(page, 1.4);
+  await page.keyboard.press("BracketRight");
+  await words(page).nth(2).click();
+  await at(page, 2);
+  await page.keyboard.press("BracketLeft");
+  await at(page, 2.5);
+  await page.keyboard.press("BracketRight");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("li .timeline").first()).toHaveText(
+    "00:01 – 00:03",
+  );
+});
+
+test("groups markup buttons and marks copies", async ({ page }) => {
+  const groups = await page
+    .locator(".precise-actions .action-group")
+    .evaluateAll((nodes) =>
+      nodes.map((node) =>
+        [...node.querySelectorAll("button")].map((button) => button.id),
+      ),
+    );
+  expect(groups.slice(2)).toEqual([
+    ["word-start", "word-end"],
+    ["word-disputed"],
+    ["word-remove"],
+    ["word-copy", "word-delete-copy"],
+    ["word-join"],
+  ]);
+  await page.locator("#word-copy").click();
+  await expect(page.locator("#words .copied")).toHaveCount(1);
+  await expect(page.locator("#words button")).toHaveCount(3);
+});
+
+test("draws timed words as blocks and marks the selected one", async ({
+  page,
+}) => {
+  await at(page, 1.8);
+  await page.keyboard.press("BracketRight");
+  await expect(page.locator("canvas")).toHaveAttribute("data-blocks", "1-1.8");
+  await words(page).nth(0).click();
+  await expect(page.locator("canvas")).toHaveAttribute("data-blocks", "1-1.8*");
+});
+
+test("undo cancels an unfinished word before anything else", async ({
+  page,
+}) => {
+  await at(page, 1.4);
+  await page.keyboard.press("BracketRight");
+  await at(page, 1.6);
+  await page.keyboard.press("BracketLeft");
+  await page.keyboard.press("Control+KeyZ");
+  await expect(page.locator("canvas")).toHaveAttribute("data-pending", "");
+  await expect(page.locator("canvas")).toHaveAttribute("data-blocks", "1-1.4");
+});
+
+test("merges and splits selected words", async ({ page }) => {
+  await page.keyboard.press("Shift+ArrowDown");
+  await page.locator("#word-join").click();
+  await expect(page.locator("#words .joined")).toHaveCount(1);
+  await words(page).nth(0).click();
+  await expect(page.locator("#words .selected")).toHaveCount(2);
+  await page.keyboard.press("KeyM");
+  await expect(page.locator("#words .joined")).toHaveCount(0);
+});
+
+test("splits the panel into two rows", async ({ page }) => {
+  const play = await page.locator("#word-play").boundingBox();
+  const speed = await page.locator("#speed").boundingBox();
+  const undo = await page.locator("#word-undo").boundingBox();
+  expect(speed?.y ?? 0).toBeLessThan(undo?.y ?? 0);
+  expect(play?.y ?? 0).toBeLessThan(undo?.y ?? 0);
+});
+
+const blocks = (page: Page) => page.locator("canvas");
+const timeWord = async (page: Page, from: number, to: number) => {
+  await at(page, from);
+  await page.keyboard.press("BracketLeft");
+  await at(page, to);
+  await page.keyboard.press("BracketRight");
+};
+const drag = async (page: Page, from: number, to: number) => {
+  const box = await blocks(page).boundingBox();
+  if (!box) throw new Error("canvas is missing");
+  const x = (time: number) => box.x + ((time - 1) / 2) * box.width;
+  await page.mouse.move(x(from), box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x(to), box.y + box.height / 2, { steps: 3 });
+  await page.mouse.up();
+};
+const handles = async (page: Page) =>
+  ((await blocks(page).getAttribute("data-handles")) ?? "")
+    .split(",")
+    .map((value) => Number(Number(value).toFixed(1)));
+
+test("drags either edge of the active word block, one undo per drag", async ({
+  page,
+}) => {
+  await timeWord(page, 1.4, 1.8);
+  await words(page).nth(0).click();
+  await drag(page, 1.4, 1.2);
+  await drag(page, 1.8, 2.2);
+  expect(await handles(page)).toEqual([1.2, 2.2]);
+  await page.keyboard.press("Control+KeyZ");
+  expect(await handles(page)).toEqual([1.2, 1.8]);
+});
+
+test("selects a block by clicking it and stops at the neighbour", async ({
+  page,
+}) => {
+  await timeWord(page, 1.2, 1.6);
+  await timeWord(page, 2, 2.4);
+  const box = await blocks(page).boundingBox();
+  await blocks(page).click({ position: { x: (box?.width ?? 0) * 0.2, y: 40 } });
+  await expect(words(page).nth(0)).toHaveAttribute("aria-pressed", "true");
+  await drag(page, 1.6, 2.8);
+  expect(await handles(page)).toEqual([1.2, 2]);
+});
+
+test("does not drag while a word is unfinished", async ({ page }) => {
+  await timeWord(page, 1.2, 1.6);
+  await words(page).nth(0).click();
+  await at(page, 2);
+  await words(page).nth(1).click();
+  await page.keyboard.press("BracketLeft");
+  await expect(blocks(page)).toHaveAttribute("data-handles", "");
+  await drag(page, 1.6, 1.8);
+  await expect(blocks(page)).toHaveAttribute("data-blocks", /^1\.2-1\.6/);
+});
+
+test("moves each edge with its own Alt arrows", async ({ page }) => {
+  await timeWord(page, 1.4, 1.8);
+  await words(page).nth(0).click();
+  await page.keyboard.press("Alt+ArrowLeft");
+  await page.keyboard.press("Alt+Shift+ArrowRight");
+  await expect(blocks(page)).toHaveAttribute("data-handles", "1.375,1.825");
 });

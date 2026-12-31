@@ -9,7 +9,8 @@ and sessions. Status: confirmed by the owner.
 - The reverberation tail is excluded: a word ends where the voice stops, not where the echo fades.
 - Pauses and breaths between words belong to no word.
 - A drawn-out or melismatic vowel belongs to its word for as long as the voice sustains it.
-- An entry starts with its first voiced word and ends with its last one.
+- The rough pass sets where an entry starts and ends. Timing words never moves it
+  ([ADR 0034](adr/0034-word-timing-never-moves-a-block.md)).
 - Aim for an error of about 50 ms. The metric threshold is 200 ms.
 
 ## 2. Hard cases
