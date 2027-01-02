@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Акафист</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font: 19px/1.6 system-ui;
+        max-width: 40rem;
+        margin: auto;
+        padding: 1rem 1rem 6rem;
+      }
+      footer {
+        position: fixed;
+        inset: auto 0 0 0;
+        background: Canvas;
+        padding: 0.5rem 1rem;
+        display: grid;
+        gap: 0.25rem;
+      }
+      audio {
+        width: 100%;
+      }
+      label {
+        font-size: 0.75rem;
+      }
+      ::highlight(line) {
+        background: #f2b63240;
+      }
+      ::highlight(word) {
+        background: #f2b632;
+        color: #111;
+      }
+      .playing {
+        background: #f2b63240;
+      }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <footer>
+      <button id="jump" type="button" hidden>К текущему отрывку</button>
+      <audio controls></audio>
+      <div>
+        <label>Text <input id="text" type="file" accept=".html" /></label>
+        <label>Audio <input id="audio" type="file" accept="audio/*" /></label>
+        <label>Timings <input id="timings" type="file" accept=".json" /></label>
+      </div>
+    </footer>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

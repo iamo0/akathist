@@ -1,4 +1,8 @@
-export function readBlocks(root: Element, selectors: string[] = []): string[] {
+export function readBlocks(
+  root: Element,
+  selectors: string[] = [],
+  pieces: { node: Text; start: number }[][] = [],
+): string[] {
   const inline = new Set(
     "a b em font i mark small span strong sub sup u wbr".split(" "),
   );
@@ -6,17 +10,21 @@ export function readBlocks(root: Element, selectors: string[] = []): string[] {
   const blocks: string[] = [];
   let text = "";
   let selector = "";
+  let parts: { node: Text; start: number }[] = [];
 
   const flush = () => {
     if (/[\p{L}\p{N}]/u.test(text)) {
       blocks.push(text);
       selectors.push(selector);
+      pieces.push(parts);
     }
     text = "";
+    parts = [];
   };
   const walk = (parent: Node, name: string) => {
     for (const node of parent.childNodes) {
       if (node instanceof Text) {
+        parts.push({ node, start: text.length });
         text += node.data;
         selector = name;
       }
